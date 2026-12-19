@@ -444,6 +444,7 @@ void merge_result(struct window *win, int n, int id, int k, int other)
 	db_io(1, &rec, id, 0);
 	strcpy(list_names[k], rec.name);
 	party[n].items[k].id = id;
+	party[n].items[k].flags &= ~2;
 	party[n].items[k].glyph = rec.glyph;
 	party[n].items[k].kind = rec.kind;
 	party[n].items[k].weight = rec.weight;
@@ -753,9 +754,12 @@ void change_class(struct window *win, struct window *win2, int n)
 	close_window(w, 0);
 	if (k > 0) {
 		party[n].klass = k - 1;
-		if (party[n].level < 250)
-			party[n].old_level = party[n].level;
-		else
+		if (party[n].level < 250) {
+#ifndef ORIGINAL_BUGS
+			if (party[n].old_level < party[n].level)	/* the highest so far */
+#endif
+				party[n].old_level = party[n].level;
+		} else
 			party[n].old_level = 0;
 		party[n].level = 1;
 		party[n].title = 0;

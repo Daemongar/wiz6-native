@@ -822,16 +822,120 @@ void show_name(struct window *win, int k, int color, int bag)
 	}
 }
 
+/* Ask which of the cnt items in list goes to this part of the body; -1 = none. */
+static int choose_equip(struct window *win, struct window *win2, int slot, int *list, int cnt)
+{
+	int i, c, sel, px, py;
+	char buf[80], part[80], none[10];
+
+	get_message(0x167, none);
+	win_fill(win2, 0x20, 3, 0);
+	win_draw(win2);
+	get_message(0x15e, buf);
+	get_message(slot + 0x15f, part);
+	str_subst(buf, part, '$');
+	set_cursor(win2, 2, 1);
+	puts_font(win2, buf, 3);
+	win2->cx++;
+	px = win2->cx;
+	py = win2->cy;
+	if (mouse_on == 1)
+		puts_font(win2, none, 3);
+	else
+		win_puts(win2, none, -5);
+	for (i = 0; i < cnt; i++) {
+		set_cursor(win, 0x15, list[i] + 9);
+		win_putc(win, 'd', 5);
+		win_puts(win, list_names[list[i]], 4);
+		set_rect(i, win->x + 0x15, win->y + list[i] + 9,
+		    win->x + 0x24, win->y + list[i] + 9);
+	}
+	set_rect(cnt, win2->x + px, win2->y + py,
+	    text_len(none) + win2->x + px - 1, win2->y + py);
+	set_rect(cnt + 1, 0xff, 0, 0, 0);
+	sel = -1;
+	do {
+		if (mouse_on == 0) {
+			if (sel == -1) {
+				set_cursor(win2, px, py);
+				win_puts(win2, none, -5);
+			} else {
+				set_cursor(win, 0x16, list[sel] + 9);
+				win_puts(win, list_names[list[sel]], -5);
+			}
+		}
+		c = cvw_get_choice(menu_keys, click_rects);
+		if (by_mouse == 1) {
+			sel = c < cnt ? c : -1;
+			c = 5;
+		} else
+			switch (c) {
+			case 2:
+				if (sel == -1) {
+					set_cursor(win2, px, py);
+					puts_font(win2, none, 3);
+					sel = 0;
+				} else {
+					show_name(win, list[sel], 4, 0);
+					if (sel - 1 >= 0)
+						sel--;
+					else
+						sel = -1;
+				}
+				break;
+			case 4:
+				if (sel == -1) {
+					set_cursor(win2, px, py);
+					puts_font(win2, none, 3);
+					sel = 0;
+				} else {
+					show_name(win, list[sel], 4, 0);
+					if (sel + 1 < cnt)
+						sel++;
+					else
+						sel = -1;
+				}
+				break;
+			}
+	} while (c != 5);
+	return sel;
+}
+
+/* The cursed item with this number that isn't put on again yet. */
+static int held_item(int n, int id)
+{
+	int i;
+
+	for (i = 0; i < party[n].nitems; i++)
+		if (id > 0 && party[n].items[i].id == id && (party[n].items[i].flags & 3) == 2)
+			return i;
+	return -1;
+}
+
+/* Leave only the weapons that can be used while a cursed item fills the second hand. */
+static int one_handed(int n, int *list, int cnt)
+{
+	int i, left;
+
+	for (i = left = 0; i < cnt; i++)
+		if (!(party[n].items[list[i]].flags & 8) && party[n].items[list[i]].kind != 3)
+			list[left++] = list[i];
+	return left;
+}
+
 void equip_menu(struct window *win, struct window *win2, int n)
 {
-	int slot, i, c, k, sel, cnt;
-	int list[10], gift[8];
-	char buf[80], part[80], none[10];
-	int px, py;
+	int slot, i, k, sel, cnt;
+	int list[10], gift[8], stuck[8], held, cursed;
+	char buf[80], text[40];
 	struct itemrec rec;
 	struct window *pwin;
 	int flags[3];
 
+	for (slot = 0; slot < 8; slot++) {	/* cursed items can't be taken off */
+		k = party[n].equip[slot];
+		stuck[slot] = k < 10 && k < party[n].nitems && party[n].items[k].flags & 2 ? party[n].items[k].id : 0;
+	}
 	for (slot = 0; slot < 8; slot++) {
 		party[n].equip[slot] = 0xff;
 		gift[slot] = 0;
@@ -848,84 +952,30 @@ void equip_menu(struct window *win, struct window *win2, int n)
 	putc_font(pwin, 0x26, 4);
 	cvw_init_combat(n);
 	show_items(win, n);
-	get_message(0x167, none);
 	for (slot = 0; slot < 8; slot++) {
-		if ((cnt = can_equip(n, slot, list)) > 0) {
-			win_fill(win2, 0x20, 3, 0);
-			win_draw(win2);
-			get_message(0x15e, buf);
-			get_message(slot + 0x15f, part);
-			str_subst(buf, part, '$');
-			set_cursor(win2, 2, 1);
-			puts_font(win2, buf, 3);
-			win2->cx++;
-			px = win2->cx;
-			py = win2->cy;
-			if (mouse_on == 1)
-				puts_font(win2, none, 3);
-			else
-				win_puts(win2, none, -5);
-			for (i = 0; i < cnt; i++) {
-				set_cursor(win, 0x15, list[i] + 9);
-				win_putc(win, 'd', 5);
-				win_puts(win, list_names[list[i]], 4);
-				set_rect(i, win->x + 0x15, win->y + list[i] + 9,
-				    win->x + 0x24, win->y + list[i] + 9);
-			}
-			set_rect(cnt, win2->x + px, win2->y + py,
-			    text_len(none) + win2->x + px - 1, win2->y + py);
-			set_rect(cnt + 1, 0xff, 0, 0, 0);
-			sel = -1;
-			do {
-				if (mouse_on == 0) {
-					if (sel == -1) {
-						set_cursor(win2, px, py);
-						win_puts(win2, none, -5);
-					} else {
-						set_cursor(win, 0x16, list[sel] + 9);
-						win_puts(win, list_names[list[sel]], -5);
-					}
-				}
-				c = cvw_get_choice(menu_keys, click_rects);
-				if (by_mouse == 1) {
-					sel = c < cnt ? c : -1;
-					c = 5;
-				} else
-					switch (c) {
-					case 2:
-						if (sel == -1) {
-							set_cursor(win2, px, py);
-							puts_font(win2, none, 3);
-							sel = 0;
-						} else {
-							show_name(win, list[sel], 4, 0);
-							if (sel - 1 >= 0)
-								sel--;
-							else
-								sel = -1;
-						}
-						break;
-					case 4:
-						if (sel == -1) {
-							set_cursor(win2, px, py);
-							puts_font(win2, none, 3);
-							sel = 0;
-						} else {
-							show_name(win, list[sel], 4, 0);
-							if (sel + 1 < cnt)
-								sel++;
-							else
-								sel = -1;
-						}
-						break;
-					}
-			} while (c != 5);
+		cnt = can_equip(n, slot, list);
+		if (slot == 0 && stuck[1] > 0)
+			cnt = one_handed(n, list, cnt);
+		if ((held = held_item(n, stuck[slot])) != -1) {
+			list[0] = held;
+			cnt = 1;
+		}
+		cursed = 0;
+		if (cnt > 0) {
+			sel = held != -1 ? 0 : choose_equip(win, win2, slot, list, cnt);
 			if (sel != -1) {
 				k = list[sel];
 				party[n].equip[slot] = k;
 				party[n].items[k].flags |= 1;
 				db_io(1, &rec, party[n].items[k].id, 0);
 				gift[slot] = rec.gift;
+#ifndef ORIGINAL_BUGS
+				if (rec.curse > 0) {
+					party[n].items[k].flags |= 2;
+					cursed = 1;
+					strcpy(text, list_names[k]);
+				}
+#endif
 				if (slot == 0 || slot == 1) {
 					party[n].ac[1] -= rec.ac;
 					party[n].slots[slot].range = rec.range;
@@ -956,6 +1006,12 @@ void equip_menu(struct window *win, struct window *win2, int n)
 				sort_items(n);
 			}
 			show_items(win, n);
+			if (cursed) {
+				get_message(0xd99, buf);
+				strcat(text, " ");
+				strcat(text, buf);
+				cvw_say_line(win2, text, 1);
+			}
 		}
 	}
 	for (slot = 0; slot < 8; slot++)
@@ -1263,6 +1319,20 @@ void cvw_say_line(struct window *win, char *s, int beep)
 	delay(text_delay);
 }
 
+/* Is there a skill on the screen that can still go up? */
+static int can_learn(int n, int acad)
+{
+	int i;
+
+#ifdef ORIGINAL_BUGS
+	return 1;
+#endif
+	for (i = 0; i < 0x1e; i++)
+		if (skill_ok[i] == 1 && party[n].skill[i] < 100 && (acad == 1 || i < 0x11 || i > 0x15))
+			return 1;
+	return 0;
+}
+
 void cvw_skills_screen(struct window *win, int n)
 {
 	int i;
@@ -1285,7 +1355,7 @@ void cvw_skills_screen(struct window *win, int n)
 		group = (group + 1) % 4;
 		if (group == 2 && acad == 0)
 			group++;
-	} while (party[n].points > 0);
+	} while (party[n].points > 0 && can_learn(n, acad));
 	close_window(win2, 0);
 }
 

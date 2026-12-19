@@ -575,6 +575,7 @@ void flash_member(struct window *win, int n)
 void cvw_cast_effect(int caster, int spell, int power, int target, struct window *win, struct window *win2)
 {
 	int a, b;
+	struct itemrec rec;
 
 	switch (spell) {
 	case 0x35:
@@ -701,8 +702,22 @@ void cvw_cast_effect(int caster, int spell, int power, int target, struct window
 		break;
 	case 0x49:	/* remove curse */
 		for (a = 0; a < party[target].nitems; a++)
-			if (party[target].items[a].flags & 2)
-				cvw_remove_item(target, a);
+			if (party[target].items[a].flags & 2) {
+				if (party[target].items[a].flags & 0x40)	/* needed later */
+					party[target].items[a].flags &= ~2;
+				else
+					cvw_remove_item(target, a--);
+			}
+		party[target].heal = 0;		/* what is still worn decides */
+		party[target].drain = 0;
+		for (a = 0; a < party[target].nitems; a++)
+			if (party[target].items[a].flags & 1) {
+				db_io(1, &rec, party[target].items[a].id, 0);
+				if (party[target].heal < rec.heal)
+					party[target].heal = rec.heal;
+				if (party[target].drain < rec.drain)
+					party[target].drain = rec.drain;
+			}
 		break;
 	}
 }

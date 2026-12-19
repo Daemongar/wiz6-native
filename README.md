@@ -49,7 +49,8 @@ On Windows use [MSYS2](https://www.msys2.org) in its UCRT64 shell, with the pack
 
 [CHANGES.md](CHANGES.md) lists all fixed bugs and everything else that isn't as in the original. Among the
 bugs: forcing and picking locks running too fast on a fast computer, the weight that a character can carry
-never going up with their strength, gifts of more than 32,767 gold, monsters wrongly marked as taken when
+never going up with their strength, cursed items that don't stick, treasure that can't be taken or left
+when everybody is full, the first member suddenly getting many conditions in a big fight, gifts of more than 32,767 gold, monsters wrongly marked as taken when
 orders in combat are changed, "Block" without a shield, wrong percentages for high stamina, and several ways
 for the game to hang.
 

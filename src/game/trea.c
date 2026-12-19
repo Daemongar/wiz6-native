@@ -1515,6 +1515,84 @@ void drop_loot(int k)
 	}
 }
 
+#ifndef ORIGINAL_BUGS
+/* Is there a member with a free place for an item? */
+static int anyone_has_room(void)
+{
+	int i;
+
+	for (i = 0; i < nparty; i++)
+		if (party[i].nitems < 10 || party[i].nbag < 12)
+			return 1;
+	return 0;
+}
+
+/* Let member n throw something away, to make room for an item the party can't leave behind.
+ * Returns 1 if there is room now. */
+static int make_room(struct window *win, int n)
+{
+	int list[22], cnt, i, k, c, sel, top;
+	char none[20], *name;
+	struct itemrec rec;
+
+	cnt = 0;
+	for (i = 0; i < party[n].nitems + party[n].nbag; i++) {
+		k = i < party[n].nitems ? i : i - party[n].nitems + 10;
+		if ((party[n].items[k].flags & 0x43) == 0)
+			list[cnt++] = k;
+	}
+	trea_prompt_msg(0x192, 2);
+	get_message(0x13ef, none);
+	sel = 0;	/* 0 is "none", then the items */
+	do {
+		top = sel - 2;
+		if (top > cnt - 4)
+			top = cnt - 4;
+		if (top < 0)
+			top = 0;
+		win_hide(win);
+		win_fill(win, 0x20, 3, 0);
+		for (i = 0; i < 5 && top + i <= cnt; i++) {
+			name = none;
+			if (top + i > 0) {
+				k = list[top + i - 1];
+				db_io(1, &rec, party[n].items[k].id, 0);
+				name = rec.name;
+				set_cursor(win, 0x12, i);
+				putc_font(win, (unsigned char)(party[n].items[k].glyph + 1), 4);
+			}
+			set_cursor(win, 1, i);
+			puts_font(win, name, 3);
+			if (top + i == sel) {
+				set_cursor(win, 0x15, i);
+				win_puts(win, name, -3);
+			}
+			set_rect(i, win->x + 1, win->y + i, win->x + 0x13, win->y + i);
+		}
+		set_rect(i, 0xff, 0, 0, 0);
+		win_show(win);
+		redraw_all();
+		c = trea_get_choice(menu_keys, click_rects);
+		if (by_mouse == 1) {
+			c += top;
+			if (c >= top && c <= cnt) {
+				k = c == sel || c == 0 ? 5 : 0;
+				sel = c;
+				c = k;
+			} else
+				c = 0;
+		} else if (c == 2)
+			sel = sel > 0 ? sel - 1 : cnt;
+		else if (c == 4)
+			sel = sel < cnt ? sel + 1 : 0;
+	} while (c != 5);
+	if (sel == 0)
+		return 0;
+	remove_item(n, list[sel - 1]);
+	return 1;
+}
+#endif
+
 void share_loot(void)
 {
 	int i, who, c, sel;
@@ -1639,6 +1717,12 @@ void share_loot(void)
 		if (sel != -1 && (who = trea_choose_member(0x13f1, 0)) != -1 && loot_id[sel] > 0) {
 			if (take_item(who, sel) != -1)
 				drop_loot(sel);
+#ifndef ORIGINAL_BUGS
+			else if (loot_quest[sel] == 1 && !anyone_has_room()) {
+				if (make_room(win2, who) == 1 && take_item(who, sel) != -1)
+					drop_loot(sel);
+			}
+#endif
 			else {
 				trea_prompt_msg(0x13f4, 6);
 				win_draw(active_window);
