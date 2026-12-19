@@ -661,6 +661,7 @@ void reply_topic(void)
 			say_topic(m + 3, 0x659);
 			return;
 		}
+		/* fall through */
 	case 1:		/* IS */
 	case 2:
 	case 3:

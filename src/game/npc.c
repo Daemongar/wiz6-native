@@ -1343,6 +1343,7 @@ int run_script(int who, int n)
 		}
 		i++;
 	}
+	return 0;
 }
 
 int npc_event(int who, unsigned char kind, int a, unsigned char b, unsigned char c)

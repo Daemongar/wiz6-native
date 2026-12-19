@@ -9,14 +9,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y libsdl2-dev
       - run: cmake -S . -B build && cmake --build build -j4
-      - run: strip build/wiz6 && build/wiz6 --help
+      - run: strip build/wiz6 && build/wiz6 --help && mkdir dist && cp build/wiz6 README.md CHANGES.md dist
       - uses: actions/upload-artifact@v4
         with:
           name: wiz6-linux
-          path: |
-            build/wiz6
-            README.md
-            CHANGES.md
+          path: dist
   windows:
     runs-on: windows-latest
     defaults:
@@ -33,11 +30,12 @@ jobs:
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-SDL2
       - run: cmake -G Ninja -S . -B build -DSTATIC_SDL=ON && cmake --build build
-      - run: strip build/wiz6.exe && ldd build/wiz6.exe
+      - run: strip build/wiz6.exe && mkdir dist && cp build/wiz6.exe README.md CHANGES.md dist
+      - name: Only DLLs of Windows are needed
+        run: |
+          objdump -p dist/wiz6.exe | grep 'DLL Name'
+          ! objdump -p dist/wiz6.exe | grep 'DLL Name: \(lib\|SDL\|msys\)'
       - uses: actions/upload-artifact@v4
         with:
           name: wiz6-windows
-          path: |
-            build/wiz6.exe
-            README.md
-            CHANGES.md
+          path: dist

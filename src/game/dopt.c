@@ -250,6 +250,7 @@ int map_bit(int kind, int z, int x, int y, int a, int b)
 	case 3:
 		return west_wall(a, b, x, y, z);
 	}
+	return 0;
 }
 
 void map_cell(int px, int py, int gx, int gy)

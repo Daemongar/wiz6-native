@@ -12,8 +12,8 @@
 #include "funcs.h"
 #include "../port/port.h"
 
-/* With ORIGINAL_BUGS the game does what the original did, where that can be seen. Only
- * wiz6-replay is built like that, so that it can be compared. */
+/* With ORIGINAL_BUGS the game does what the original did, where that can be seen, and asks what it
+ * asked. Only wiz6-replay is built like that, so that it can be compared. */
 #ifdef ORIGINAL_BUGS
 #define WRAP(n) ((int16_t)(n))		/* numbers had 16 bits */
 #else

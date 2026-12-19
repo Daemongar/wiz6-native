@@ -1023,6 +1023,12 @@ void draw_option(struct window *win, int item, int row, int color)
 	win_puts(win, buf, color);
 }
 
+#ifdef ORIGINAL_BUGS
+#define LAST_OPTION 7
+#else
+#define LAST_OPTION 3
+#endif
+
 void options(void)
 {
 	int i, v;
@@ -1031,6 +1037,7 @@ void options(void)
 	char lbl1[10];
 	char lbl2[10];
 	int px, py, x, w, changed;
+	int had_mouse = scen_hdr.mouse;
 	char errmsg[60];
 
 	get_message(1000, menu_keys);
@@ -1045,7 +1052,7 @@ void options(void)
 	px = active_window->cx;
 	py = active_window->cy;
 	win_hide(win);
-	for (i = 0; i < 5; i++) {
+	for (i = 0; i <= LAST_OPTION && i < 5; i++) {
 		set_cursor(win, 1, i);
 		print_message(i + 0x8fc, win, 0x12);
 		draw_option(win, i, i, i < 2 ? 5 : 6);
@@ -1053,6 +1060,7 @@ void options(void)
 		w = i == 1 ? 1 : i < 5 ? 10 : 0x14;
 		set_rect(i, win->x + x, win->y + i, win->x + x + w - 1, win->y + i);
 	}
+#ifdef ORIGINAL_BUGS
 	set_cursor(win, 0x16, 0);
 	print_message(0x901, win, 0x12);
 	clear_lines(win, 0x13, 1, 0x26, 1);
@@ -1066,6 +1074,14 @@ void options(void)
 	clear_lines(win, 0x13, 4, 0x26, 4);
 	draw_option(win, 7, 4, 4);
 	set_rect(7, win->x + 0x13, win->y + 4, win->x + 0x26, win->y + 4);
+#else
+	for (i = 4; i < 8; i++)			/* graphics card and folders: left out */
+		set_rect(i, 0x40, 0x40, 0x40, 0x40);
+	set_cursor(win, 0x15, 0);
+	win_puts(win, "F9 F10 VOLUME", 6);
+	set_cursor(win, 0x15, 1);
+	win_puts(win, "F11    FULL SCREEN", 6);
+#endif
 	set_rect(8, win->x + 7, win->y + 1, win->x + 8, win->y + 1);
 	set_rect(9, active_window->x + px, active_window->y + py,
 	    text_len(lbl2) + active_window->x + px - 1, active_window->y + py);
@@ -1116,14 +1132,14 @@ void options(void)
 		switch (key) {
 		case 2:
 			if (sel == -1)
-				sel = 7;
+				sel = LAST_OPTION;
 			else
 				sel--;
 			break;
 		case 4:
 			if (sel == -1)
 				sel = 0;
-			else if (sel < 7)
+			else if (sel < LAST_OPTION)
 				sel++;
 			else
 				sel = -1;
@@ -1188,7 +1204,9 @@ void options(void)
 		file_close(hdr_fd);
 	}
 	msg_delay = scen_hdr.msg_speed;
-	if ((hardware & 0x1000) && scen_hdr.mouse == 1) {
+	if (scen_hdr.mouse == had_mouse)
+		;			/* on or off, see input_by */
+	else if ((hardware & 0x1000) && scen_hdr.mouse == 1) {
 		if (mouse_on == 0)
 			mouse_show();
 		mouse_on = 1;

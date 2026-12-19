@@ -301,6 +301,7 @@ int wall_at(int kind, int z, int x, int y, int a, int b)
 	case 3:
 		return west_wall(a, b, x, y, z);
 	}
+	return 0;
 }
 
 int maze_get_choice(char *keys, struct rect *rects)

@@ -1153,6 +1153,7 @@ void cast_spell(struct member *m, int spell, int power)
 		i = act_member;
 		power = a / 7;
 		/* and heal the caster */
+		/* fall through */
 	case 64:
 		a = roll(mkdice(power, 7, power));
 		groups[g]->m[i].hp += a;
