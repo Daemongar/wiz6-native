@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.13)
-project(wiz6 VERSION 0.3 LANGUAGES C)
+project(wiz6 VERSION 0.4 LANGUAGES C)
 if(WIN32)
   enable_language(RC)
 endif()
