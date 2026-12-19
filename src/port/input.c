@@ -100,6 +100,14 @@ void wait_short(void)
 	host->wait(1000);
 }
 
+/* The original shows the next reading at once, so how fast they change, and how fast the member who forces a
+ * door gets tired, depends on the computer: 15 ms in DOSBox with its usual 3000 cycles, 2 ms with 30000. This is
+ * slow enough to see them. A key that is pressed meanwhile counts for the reading that is on the screen. */
+void wait_gauge(void)
+{
+	host->wait(50000);
+}
+
 void mouse_show(void)
 {
 	pointer_on = 1;

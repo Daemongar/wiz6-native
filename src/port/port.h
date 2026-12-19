@@ -49,6 +49,7 @@ char read_key(int kind);
 void flush_keys(void);
 void wait_tenth(void);
 void wait_short(void);			/* 1 ms */
+void wait_gauge(void);			/* 50 ms: how long each reading of a changing gauge is shown */
 void mouse_show(void);
 void mouse_hide(void);
 int mouse_poll(const struct rect *rects);

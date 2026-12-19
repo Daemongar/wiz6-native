@@ -1346,6 +1346,7 @@ void set_bits(int ev)
 	p[(b + 1) / 8] |= 1 << (b + 1) % 8;
 }
 
+/* Force it open, by strength (the name is wrong). */
 int pick_lock(int who, int ev)
 {
 	int i, bits, chance, lvl, delay;
@@ -1420,6 +1421,7 @@ int pick_lock(int who, int ev)
 		clear_lines(win, win->cx, 1, 0x12, 1);
 		win_show(win);
 		win_draw(win);
+		wait_gauge();
 		if (key_ready(1) && read_key(1) == '\r')
 			again = 0;
 	} while (again == 1 && any_click() == 0);
@@ -1440,6 +1442,7 @@ int pick_lock(int who, int ev)
 	return result;
 }
 
+/* Pick the lock, by skill. */
 int force_lock(int who, int ev)
 {
 	int i, bits, skill, lvl, delay;
@@ -1520,6 +1523,7 @@ int force_lock(int who, int ev)
 		}
 		win_show(win);
 		win_draw(win);
+		wait_gauge();
 		if (key_ready(1) && read_key(1) == '\r')
 			again = 0;
 	} while (again == 1 && any_click() == 0);

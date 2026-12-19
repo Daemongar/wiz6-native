@@ -1320,6 +1320,7 @@ void roll_karma(void)
 			newpc.stats[7]++;
 		set_cursor(sheet, 5, 12);
 		print_int(sheet, newpc.stats[7], 2, 1);
+		wait_gauge();
 		if (any_click())
 			spin = 0;
 		if (key_ready(1) == 1 && (unsigned char)read_key(1) == '\r')
