@@ -43,7 +43,9 @@ On Windows use [MSYS2](https://www.msys2.org) in its UCRT64 shell, with the pack
 
 ## What is different
 
-[CHANGES.md](CHANGES.md) lists the fixed bugs and everything else that isn't as in the original.
+[CHANGES.md](CHANGES.md) lists all fixed bugs and everything else that isn't as in the original. Among the
+bugs: gifts of more than 32,767 gold, monsters wrongly marked as taken when orders in combat are changed,
+"Block" without a shield, wrong percentages for high stamina, and several ways for the game to hang.
 
 ## How it is made
 

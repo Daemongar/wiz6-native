@@ -442,6 +442,8 @@ int pick_target(int n, int g)
 {
 	int row, col, i, k, flag;
 
+	if (groups[g]->count == 0)
+		return 0;
 	flag = 1;
 	for (i = 0; i < groups[g]->count; i++)
 		if (groups[g]->m[i].pos != -1)

@@ -2309,7 +2309,7 @@ int give(struct window *win, int n)
 		meet_read_line(win, buf, 8, 5, 1);
 		amt = 0;
 		if (buf[0] != 0) {
-			amt = atol(buf);	/* bug: not declared int, so at most 32767 */
+			amt = atol(buf);
 			if (amt >= 0 && party[n].gold >= amt) {
 				party[n].gold -= amt;
 				npc.gold += amt;

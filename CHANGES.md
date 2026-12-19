@@ -2,25 +2,43 @@
 
 ## Fixed bugs
 
-| In the original | Where |
-|---|---|
-| Stamina above 327 is shown as a wrong percentage, 900 of 900 as 27%: 16-bit numbers run over. | `draw_sheet`, `cvw1.c`; `raise_vitals`, `cvw3.c` |
-| Going back to change a member's orders in combat can mark the wrong monsters as targets, or write outside of the table. | `mark_targets`, `pops.c` |
-| Giving a person 32,768 gold or more is refused, or gives another amount. | `give`, `npc.c` |
-| In combat a choice for the second hand can appear although it is empty, depending on what is in memory. | `party_actions`, `pops.c` |
-| Monsters that blink: the message gets a random number as its last argument. | `run_round`, `exec2.c` |
-| A fighter without a target reads the status of one from a random place. | `act`, `exec2.c` |
-| When too many things are to be drawn, or no monster can be picked as a target, the game hangs and beeps. | `queue_glyph`, `add_sprite`, `pick_target` |
-| Records from the database are written a byte or two past the end of their buffer. | `db_io`, `msg.c` |
-| The mouse pointer leaves traces at the left edge after it was at the right one. | |
-| The game stops for a moment while some sounds play, because it needs the memory. | |
-| "Insert the savegame disk" if there is no saved game. | `load_game`, `base.c` |
+These are the bugs of the original that are known so far; [BUGS.md](https://github.com/Daemongar/wiz6-decomp/blob/master/BUGS.md)
+in wiz6-decomp explains where they come from.
+
+### In play
+
+| In the original | Now | Where |
+|---|---|---|
+| Giving a person 32,768 gold or more is refused, or gives another amount. | Any amount that the member has can be given. | `give`, `npc.c` |
+| Going back to change a member's orders in combat can mark the wrong monsters as targets already taken, or write outside of the table. | The right ones are marked. | `mark_targets`, `pops.c` |
+| "Block" can be offered in combat to a member with nothing in the second hand, depending on what is in memory. | Only with a shield. | `party_actions`, `pops.c` |
+| Stamina above 327 is shown as a wrong percentage, 900 of 900 as 27%. | The right percentage. | `draw_sheet`, `cvw1.c`; `raise_vitals`, `cvw3.c` |
+| Giving an item that can't be given up may end the trade, depending on what is left in a register. | The trade goes on. | `give`, `npc.c` |
+| The mouse pointer leaves traces at the left edge after it was at the right one. | No traces. | `draw_pointer`, `screen.c` |
+
+### Hangs and memory
+
+| In the original | Now | Where |
+|---|---|---|
+| When too many things are to be drawn, the game beeps forever. | What is too much isn't drawn. | `queue_glyph`, `mazeview.c`; `add_sprite`, `shared.c`; `meet_add_sprite`, `npc.c` |
+| When no monster can be picked as a target, the game beeps forever. | The first one is taken. | `pick_target`, `pops.c` |
+| A fighter without a target looks at the status of one in a random place. | That is skipped. | `act`, `exec2.c` |
+| The message when a monster blinks in or out gets a random number as its last argument. | It is always 0. | `run_round`, `exec2.c` |
+| Records from the database are written a byte or two past the end of their buffer. | Only what fits is copied. | `db_io`, `msg.c` |
+| Before the first event of a map, the table of events is read in front of its start. | It starts at the first one. | `find_event`, `mazeview.c` |
+
+### Gone with the DOS code
+
+- The game hangs while a sound plays, at some speeds of the computer.
+- A Hercules card isn't found on a fast computer, and a missing graphics card opens a file with a random name.
+- The game stops for a moment while some sounds play, because it needs their memory.
 
 ## Left out
 
 - Floppy disks: no installation, no questions for disks, no paths in the options.
 - CGA, Tandy and Hercules graphics, and all sound cards: the sounds are played like those of the PC speaker,
   but through your sound device.
+- The question for the savegame disk if there is no saved game: the game just says so.
 - The question from the manual. In the files sold today every answer is right anyway.
 
 ## New
