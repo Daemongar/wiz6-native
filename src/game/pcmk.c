@@ -1704,7 +1704,7 @@ void pcmk_class_skills(int a, int b, int c)
 
 void roll_vitals(void)
 {
-	int hp, sta, load, str, vit;
+	int hp, sta, str, vit;
 
 	newpc.rest_hp = 1;
 	newpc.rest_sp = 10;
@@ -1770,7 +1770,6 @@ void roll_vitals(void)
 		break;
 	}
 	sta = (vit * 2 + str) * 3;
-	load = (str * 2 + vit) * 3;
 	if (vit < 8)
 		hp--;
 	if (vit > 15) {
@@ -1781,18 +1780,12 @@ void roll_vitals(void)
 		hp++;
 		sta += vit;
 	}
-	if (str > 15)
-		load += str;
-	if (str > 17)
-		load += str;
 	newpc.hp = hp;
 	newpc.maxhp = hp;
 	newpc.sp = sta;
 	newpc.maxsp = sta;
 	newpc.load = 0;
-	newpc.maxload = load * 15;
-	if (newpc.race == 5)
-		newpc.maxload = newpc.maxload * 2 / 3;
+	newpc.maxload = max_load(&newpc);
 }
 
 void set_pools(int a, int b, int c, int d, int e, int f)

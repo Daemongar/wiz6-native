@@ -10,6 +10,7 @@ in wiz6-decomp explains where they come from.
 | In the original | Now | Where |
 |---|---|---|
 | Giving a person 32,768 gold or more is refused, or gives another amount. | Any amount that the member has can be given. | `give`, `npc.c` |
+| The weight that a character can carry never goes up, however much strength or vitality they gain. | It goes up with them, by the rule for new characters. Characters in old saved games get what they missed. It never goes down. | `burden`, `max_load`, `shared.c` |
 | Going back to change a member's orders in combat can mark the wrong monsters as targets already taken, or write outside of the table. | The right ones are marked. | `mark_targets`, `pops.c` |
 | "Block" can be offered in combat to a member with nothing in the second hand, depending on what is in memory. | Only with a shield. | `party_actions`, `pops.c` |
 | Stamina above 327 is shown as a wrong percentage, 900 of 900 as 27%. | The right percentage. | `draw_sheet`, `cvw1.c`; `raise_vitals`, `cvw3.c` |

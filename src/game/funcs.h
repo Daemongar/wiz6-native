@@ -100,6 +100,7 @@ void draw_stats(struct window *win, int n);
 int known_spells(int n, int school, int *out);
 void draw_spell_list(struct window *win, int unused, int c, int pos, int active, int cnt, int *list);
 void str_lower(unsigned char *src, unsigned char *dst);
+int max_load(const struct pc *p);
 struct enc burden(int n);
 int item_weight(int k, int n);
 void sum_load(int n);

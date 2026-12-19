@@ -588,6 +588,19 @@ void str_lower(unsigned char *src, unsigned char *dst)
 	}
 }
 
+/* Weight a character can carry, in tenths. */
+int max_load(const struct pc *p)
+{
+	int str = p->stats[0], load = (str * 2 + p->stats[3]) * 3;
+
+	if (str > 15)
+		load += str;
+	if (str > 17)
+		load += str;
+	load *= 15;
+	return p->race == 5 ? load * 2 / 3 : load;
+}
+
 /* Effects of the load party member n carries. */
 struct enc burden(int n)
 {
@@ -601,6 +614,12 @@ struct enc burden(int n)
 	e.attacks = party[n].attacks;
 	e.sp = 0;
 	e.regen = 9;
+#ifndef ORIGINAL_BUGS
+	/* The original only set it when the character was made. It doesn't get less here either: a new
+	 * class starts with lower attributes, but keeps it. */
+	if (party[n].maxload < max_load(&party[n]))
+		party[n].maxload = max_load(&party[n]);
+#endif
 	v = party[n].load * 100 / party[n].maxload;
 	if (v <= 50)
 		;
