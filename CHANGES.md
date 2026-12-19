@@ -4,10 +4,10 @@
 
 | In the original | Where |
 |---|---|
-| Stamina above 327 is shown as a wrong percentage, and going up a level then gives the wrong stamina: 16-bit numbers run over. | `view_member`, `cvw1.c`; `cvw3.c` |
+| Stamina above 327 is shown as a wrong percentage, 900 of 900 as 27%: 16-bit numbers run over. | `draw_sheet`, `cvw1.c`; `raise_vitals`, `cvw3.c` |
 | Going back to change a member's orders in combat can mark the wrong monsters as targets, or write outside of the table. | `mark_targets`, `pops.c` |
 | Giving a person 32,768 gold or more is refused, or gives another amount. | `give`, `npc.c` |
-| A member without a second hand weapon can be offered an option for one, depending on what is in memory. | `party_actions`, `pops.c` |
+| In combat a choice for the second hand can appear although it is empty, depending on what is in memory. | `party_actions`, `pops.c` |
 | Monsters that blink: the message gets a random number as its last argument. | `run_round`, `exec2.c` |
 | A fighter without a target reads the status of one from a random place. | `act`, `exec2.c` |
 | When too many things are to be drawn, or no monster can be picked as a target, the game hangs and beeps. | `queue_glyph`, `add_sprite`, `pick_target` |
