@@ -1,0 +1,43 @@
+name: build
+on:
+  push:
+  pull_request:
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libsdl2-dev
+      - run: cmake -S . -B build && cmake --build build -j4
+      - run: strip build/wiz6 && build/wiz6 --help
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wiz6-linux
+          path: |
+            build/wiz6
+            README.md
+            CHANGES.md
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-SDL2
+      - run: cmake -G Ninja -S . -B build -DSTATIC_SDL=ON && cmake --build build
+      - run: strip build/wiz6.exe && ldd build/wiz6.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wiz6-windows
+          path: |
+            build/wiz6.exe
+            README.md
+            CHANGES.md

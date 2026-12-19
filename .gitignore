@@ -1,0 +1,16 @@
+build*/
+# The game's own files, saved games and pictures never belong here.
+*.[Dd][Bb][Ss]
+*.[Hh][Dd][Rr]
+*.[Ss][Nn][Dd]
+*.[Pp][Ii][Cc]
+*.[Ee][Gg][Aa]
+*.[Cc][Gg][Aa]
+*.[Tt]16
+*.[Oo][Vv][Rr]
+*.[Dd][Rr][Vv]
+*.[Ee][Xx][Ee]
+*.BIN
+*.RAW
+*.png
+__pycache__/

@@ -1,0 +1,2359 @@
+#include "game.h"
+
+/* WPCMK: character creation and the roster */
+int pcmk_main(void)
+{
+	char_menu();
+	game_state = 4;
+	return 0;
+}
+
+int pcmk_choose_key(char *keys, struct rect *rects)
+{
+	int r;
+
+	by_mouse = 0;
+	while (1) {
+		if (key_ready(1) == 0) {
+			r = mouse_rect(rects);
+			if (mouse_click == 1) {
+				by_mouse = 1;
+				return r - 1;
+			}
+			continue;
+		}
+		if ((r = find_char(keys, (unsigned char)read_key(1))) >= 0)
+			return r;
+	}
+}
+
+int count_on(int *flags, int n)
+{
+	int i, cnt;
+
+	i = 0;
+	cnt = 0;
+	while (i != n) {
+		if (flags[i] == -1)
+			return 0;
+		if (flags[i] == 1)
+			cnt++;
+		i++;
+	}
+	return cnt;
+}
+
+int pcmk_menu(struct window *win, int msg, int *flags, int x0, int y0, int colw, int rows, int color, int sel)
+{
+	int i, n, map[15];
+	char names[15][25];
+	int x, y;
+
+	n = 0;
+	i = 0;
+	while (flags[i] != -1) {
+		if (flags[i] == 1) {
+			x = n / rows * colw + x0;
+			y = n % rows + y0;
+			set_cursor(win, x, y);
+			get_message(msg + i, names[n]);
+			if (mouse_on == 0 && sel == n)
+				win_puts(win, names[n], 0 - color);
+			else
+				puts_font(win, names[n], 3);
+			map[n] = i;
+			set_rect(n, win->x + x, win->y + y,
+			    text_len(names[n]) + win->x + x - 1, win->y + y);
+			n++;
+		}
+		i++;
+	}
+	set_rect(n, 0xff, 0, 0, 0);
+	do {
+		if (mouse_on == 0) {
+			set_cursor(win, sel / rows * colw + x0, sel % rows + y0);
+			win_puts(win, names[sel], 0 - color);
+		}
+		i = pcmk_choose_key(menu_keys, click_rects);
+		if (by_mouse == 1) {
+			sel = i;
+			i = 5;
+		} else switch (i) {
+		case 1:
+			if (sel - rows >= 0) {
+				set_cursor(win, sel / rows * colw + x0, sel % rows + y0);
+				puts_font(win, names[sel], 3);
+				sel -= rows;
+			}
+			break;
+		case 2:
+			if (sel % rows > 0) {
+				set_cursor(win, sel / rows * colw + x0, sel % rows + y0);
+				puts_font(win, names[sel], 3);
+				sel--;
+			}
+			break;
+		case 3:
+			if (sel + rows < n) {
+				set_cursor(win, sel / rows * colw + x0, sel % rows + y0);
+				puts_font(win, names[sel], 3);
+				sel += rows;
+			}
+			break;
+		case 4:
+			if (sel % rows < rows - 1 && sel + 1 < n) {
+				set_cursor(win, sel / rows * colw + x0, sel % rows + y0);
+				puts_font(win, names[sel], 3);
+				sel++;
+			}
+			break;
+		}
+	} while (i != 5);
+	return map[sel];
+}
+
+void clear_status(void)
+{
+	set_cursor(sheet, 0x15, 5);
+	do
+		putc_font(sheet, ' ', 3);
+	while (sheet->cx < 0x27);
+}
+
+void show_title(int msg)
+{
+	char buf[40];
+
+	clear_status();
+	get_message(msg, buf);
+	set_cursor(sheet, 30 - (text_len(buf) + 1) / 2, 5);
+	puts_font(sheet, buf, 3);
+}
+
+void pcmk_sheet_frame(struct window *win)
+{
+	int i;
+
+	set_cell(win, 0, 0, 1);
+	set_cell(win, 0x27, 0, 3);
+	set_cell(win, 0, 0x13, 6);
+	for (i = 1; i < 0x27; i++)
+		set_cell(win, i, 0, 2);
+	for (i = 1; i < 0x14; i++)
+		set_cell(win, i, 0x13, 7);
+	for (i = 1; i < 0x13; i++)
+		set_cell(win, 0, i, 4);
+	for (i = 1; i < 6; i++)
+		set_cell(win, 0x27, i, 5);
+	set_cell(win, 0, 4, 9);
+	set_cell(win, 0, 0xd, 9);
+	set_cell(win, 0, 0xf, 9);
+	set_cell(win, 0, 0x11, 9);
+	set_cell(win, 0x27, 4, 0xa);
+	set_cell(win, 2, 0x13, 0xb);
+	set_cell(win, 0xa, 0x13, 0xb);
+	set_cell(win, 0xc, 0x13, 0xb);
+	set_cell(win, 0x14, 0x13, 8);
+	for (i = 1; i < 0x27; i++)
+		set_cell(win, i, 4, 0xc);
+	for (i = 0x15; i < 0x27; i++)
+		set_cell(win, i, 6, 7);
+	set_cell(win, 0x14, 4, 0xe);
+	set_cell(win, 0x14, 5, 0xd);
+	for (i = 7; i < 0x13; i++)
+		set_cell(win, 0x14, i, 5);
+	set_cell(win, 0x14, 6, 0x15);
+	set_cell(win, 0x14, 0xd, 0xa);
+	set_cell(win, 0x14, 0xf, 0xa);
+	set_cell(win, 0x14, 0x11, 0xa);
+	set_cell(win, 0x27, 6, 8);
+	for (i = 1; i < 0x14; i++) {
+		set_cell(win, i, 0xd, 0xc);
+		set_cell(win, i, 0xf, 0xc);
+		set_cell(win, i, 0x11, 0xc);
+	}
+	set_cell(win, 2, 0xd, 0xe);
+	set_cell(win, 0xa, 0xd, 0xe);
+	set_cell(win, 0xc, 0xd, 0xe);
+	for (i = 0xe; i < 0x13; i++) {
+		set_cell(win, 2, i, 0xd);
+		set_cell(win, 0xa, i, 0xd);
+		set_cell(win, 0xc, i, 0xd);
+	}
+	set_cell(win, 2, 0xf, 0x10);
+	set_cell(win, 2, 0x11, 0x10);
+	set_cell(win, 0xa, 0xf, 0x10);
+	set_cell(win, 0xa, 0x11, 0x10);
+	set_cell(win, 0xc, 0xf, 0x10);
+	set_cell(win, 0xc, 0x11, 0x10);
+	clear_status();
+}
+
+void glyph2_at(struct window *win, int x, int y, unsigned char c)
+{
+	set_cursor(win, x, y);
+	putc_font(win, c, 2);
+}
+
+void pcmk_show_pools(void)
+{
+	int i;
+
+	for (i = 0; i < 6; i++) {
+		set_cursor(sheet, i < 3 ? 3 : 0xd, i % 3 * 2 + 0xe);
+		print_int(sheet, newpc.mana[i].cur, 3, school_colors[i]);
+		win_putc(sheet, '/', 9);
+		print_int(sheet, newpc.mana[i].max, 3, school_colors[i]);
+	}
+}
+
+void draw_face(struct window *win, int x, int y)
+{
+	int c;
+
+	c = 0x48;
+	set_cursor(win, x, y);
+	putc_font(win, (unsigned char)c, 2);
+	putc_font(win, (unsigned char)(c + 1), 2);
+	putc_font(win, (unsigned char)(c + 2), 2);
+	set_cursor(win, x, y + 1);
+	putc_font(win, (unsigned char)(c + 3), 2);
+	putc_font(win, (unsigned char)(c + 4), 2);
+	putc_font(win, (unsigned char)(c + 5), 2);
+	set_cursor(win, x, y + 2);
+	putc_font(win, (unsigned char)(c + 6), 2);
+	putc_font(win, (unsigned char)(c + 7), 2);
+	putc_font(win, (unsigned char)(c + 8), 2);
+}
+
+void clear_face(void)
+{
+	int i;
+
+	for (i = 0; i < 3; i++) {
+		set_cursor(sheet, 1, i + 1);
+		puts_font(sheet, "   ", 3);
+	}
+}
+
+void show_ident(void)
+{
+	char buf[10];
+
+	puts_at(sheet, 4, 1, newpc.name, 5);
+	set_cursor(sheet, 0xd, 1);
+	get_message(newpc.sex + 0x8c, buf);
+	win_putc(sheet, (unsigned char)buf[0], 1);
+	win_putc(sheet, '-', 1);
+	msg_puts(newpc.race + 0x64, sheet, 1);
+	msg_at(newpc.klass + 0x78, sheet, 0xd, 2, 1);
+}
+
+void show_sheet(void)
+{
+	puts_at(sheet, 4, 1, newpc.name, 5);
+	set_cursor(sheet, 4, 2);
+	win_putc(sheet, 0x1e, 5);
+	print_int(sheet, (int)(newpc.age / 365), 3, 0xe);
+	set_cursor(sheet, 4, 3);
+	win_putc(sheet, 0x1f, 5);
+	print_int(sheet, newpc.lives, 3, 0xc);
+	msg_at(0xc8, sheet, 0xd, 3, 8);
+	sheet->cx++;
+	print_int(sheet, newpc.level, 3, 9);
+	msg_at(0xc9, sheet, 0x19, 1, 0xb);
+	get_message(newpc.klass * 10 + newpc.title + 0x320, title_buf);
+	set_cursor(sheet, 0x27 - text_len(title_buf), 1);
+	win_puts(sheet, title_buf, 3);
+	msg_at(0xca, sheet, 0x19, 2, 0xe);
+	sheet->cx++;
+	print_long(sheet, newpc.exp, 10, 6);
+	msg_at(0xcb, sheet, 0x19, 3, 0xe);
+	sheet->cx++;
+	print_long(sheet, newpc.kills, 10, 6);
+	glyph2_at(sheet, 1, 0xe, 0x23);
+	glyph2_at(sheet, 1, 0x10, 0x24);
+	glyph2_at(sheet, 1, 0x12, 0x25);
+	glyph2_at(sheet, 0xb, 0xe, 0x26);
+	glyph2_at(sheet, 0xb, 0x10, 0x27);
+	glyph2_at(sheet, 0xb, 0x12, 0x28);
+	pcmk_show_pools();
+}
+
+void pcmk_skill_flags(char *a, char *b, char *c, char *d)
+{
+	int i;
+
+	for (i = 0; i < text_len(a); i++)
+		skill_ok[i] = a[i] == '1' || newpc.skill[i] > 0 ? 1 : 0;
+	for (i = 0; i < text_len(b); i++)
+		skill_ok[i + 10] = b[i] == '1' || newpc.skill[i + 10] > 0 ? 1 : 0;
+	for (i = 0; i < text_len(c); i++)
+		skill_ok[i + 0x11] = c[i] == '1' || newpc.skill[i + 0x11] > 0 ? 1 : 0;
+	for (i = 0; i < text_len(d); i++)
+		skill_ok[i + 0x16] = d[i] == '1' || newpc.skill[i + 0x16] > 0 ? 1 : 0;
+}
+
+void pcmk_spend_points(struct window *win, struct window *win2, int unused, int *idx, int n)
+{
+	int key, sel, added[10], points, col;
+
+	points = newpc.points;
+	win_fill(win, 0x20, 3, 0);
+	win_draw(win);
+	set_cursor(win, 7, 1);
+	print_message(0x262, win, 0x12);
+	set_cursor(win, 2, 2);
+	print_message(0x25e, win, 0x12);
+	win->cx += 3;
+	print_message(0x25f, win, 0x12);
+	for (sel = 0; sel < 10; sel++)
+		added[sel] = 0;
+	sel = 0;
+	set_rect(0, win->x + 2, win->y + 2, win->x + 2, win->y + 2);
+	set_rect(1, win->x + 3, win->y + 2, win->x + 3, win->y + 2);
+	set_rect(2, win->x + 0x16, win->y + 2, win->x + 0x16, win->y + 2);
+	set_rect(3, win->x + 0x17, win->y + 2, win->x + 0x17, win->y + 2);
+	set_rect(4, win->x + 0xd, win->y + 3, win->x + 0xd, win->y + 3);
+	set_rect(5, 0xff, 0, 0, 0);
+	set_cursor(win2, 0xf, sel + 3);
+	win_putc(win2, 'd', 4);
+	do {
+		set_cursor(win, 7, 3);
+		print_message(points > 0 ? 0x260 : 0x261, win, 0x12);
+		col = points > 0 ? 0xd : 0x12;
+		set_rect(4, win->x + col, win->y + 3, win->x + col, win->y + 3);
+		key = pcmk_choose_key(menu_keys, click_rects);
+		if (by_mouse == 1)
+			switch (key) {
+			case 0:
+				key = 1;
+				break;
+			case 1:
+				key = 3;
+				break;
+			case 2:
+				key = 2;
+				break;
+			case 3:
+				key = 4;
+				break;
+			case 4:
+				key = 5;
+				break;
+			}
+		switch (key) {
+		case 1:
+			if (added[sel] > 0) {
+				newpc.skill[idx[sel]]--;
+				added[sel]--;
+				points++;
+				play_sound(1);
+				print_at16(win2, sel + 3, newpc.skill[idx[sel]]);
+				print_at16(win2, 0xe, points);
+			} else
+				play_sound(0);
+			break;
+		case 2:
+			set_cursor(win2, 0xf, sel + 3);
+			win_putc(win2, ' ', 7);
+			if (sel > 0)
+				sel--;
+			else
+				sel = n - 1;
+			set_cursor(win2, 0xf, sel + 3);
+			win_putc(win2, 'd', 4);
+			break;
+		case 3:
+			if (newpc.skill[idx[sel]] < 100 && points > 0) {
+				newpc.skill[idx[sel]]++;
+				added[sel]++;
+				points--;
+				play_sound(1);
+				print_at16(win2, sel + 3, newpc.skill[idx[sel]]);
+				print_at16(win2, 0xe, points);
+			} else
+				play_sound(0);
+			break;
+		case 4:
+			set_cursor(win2, 0xf, sel + 3);
+			win_putc(win2, ' ', 7);
+			if (sel + 1 < n)
+				sel++;
+			else
+				sel = 0;
+			set_cursor(win2, 0xf, sel + 3);
+			win_putc(win2, 'd', 4);
+			break;
+		}
+	} while (key != 5);
+	set_cursor(win2, 0xf, sel + 3);
+	win_putc(win2, ' ', 7);
+	newpc.points = points;
+}
+
+int pcmk_list_skills(struct window *win, struct window *unused, int group, int *idx)
+{
+	int i, g1, g2, first, last, color, n;
+
+	switch (newpc.klass) {
+	case 0:
+		pcmk_skill_flags("1111111110", "0100000", "00000", "11100000");
+		break;
+	case 1:
+		pcmk_skill_flags("1000111100", "0101000", "00000", "11100010");
+		break;
+	case 2:
+		pcmk_skill_flags("0001101010", "0101000", "00000", "11101000");
+		break;
+	case 3:
+		pcmk_skill_flags("1111111110", "0101111", "00000", "11100000");
+		break;
+	case 4:
+		pcmk_skill_flags("1111111110", "0100111", "00000", "11110000");
+		break;
+	case 5:
+		pcmk_skill_flags("1001110000", "0100000", "00000", "11110000");
+		break;
+	case 6:
+		pcmk_skill_flags("1111111110", "0111111", "00000", "11100010");
+		break;
+	case 7:
+		pcmk_skill_flags("1001111000", "0101000", "00000", "11100100");
+		break;
+	case 8:
+		pcmk_skill_flags("1111111110", "0101000", "00000", "11101000");
+		break;
+	case 9:
+		pcmk_skill_flags("0001101010", "0101000", "00000", "11101010");
+		break;
+	case 10:
+		pcmk_skill_flags("1111111110", "0101000", "00000", "11101000");
+		break;
+	case 11:
+		pcmk_skill_flags("1111111110", "0101000", "00000", "11100011");
+		break;
+	case 12:
+		pcmk_skill_flags("1001111101", "0101001", "00000", "11100101");
+		break;
+	case 13:
+		pcmk_skill_flags("1111111111", "0100111", "00000", "11110001");
+		break;
+	}
+	win_fill(win, 0, 1, 0);
+	set_cell(win, 0, 0, 0xe);
+	set_cell(win, 0x13, 0, 0xa);
+	set_cell(win, 0, 0xf, 0xb);
+	set_cell(win, 0x13, 0xf, 8);
+	for (i = 1; i < 0x13; i++) {
+		set_cell(win, i, 0, 0xc);
+		set_cell(win, i, 2, 0xc);
+		set_cell(win, i, 0xd, 0xc);
+		set_cell(win, i, 0xf, 7);
+	}
+	for (i = 1; i < 0xf; i++) {
+		set_cell(win, 0, i, 0xd);
+		set_cell(win, 0x13, i, 5);
+	}
+	set_cell(win, 0, 2, 0x21);
+	set_cell(win, 0, 9, 0xf);
+	set_cell(win, 0, 0xb, 0xf);
+	set_cell(win, 0, 0xd, 0x10);
+	set_cell(win, 0x13, 2, 0xa);
+	set_cell(win, 0x13, 0xd, 0xa);
+	win_hide(win);
+	set_cursor(win, 1, 1);
+	memset(title_buf, ' ', 0x14);
+	title_buf[0x12] = 0;
+	puts_font(win, title_buf, 3);
+	set_cursor(win, 6, 1);
+	print_message(group + 0x258, win, 0x12);
+	switch (group) {
+	case 0:
+		g1 = 1;
+		g2 = 1;
+		first = 0;
+		last = 9;
+		color = 2;
+		break;
+	case 1:
+		g1 = 0x24;
+		g2 = 0x25;
+		first = 10;
+		last = 0x10;
+		color = 0xe;
+		break;
+	case 2:
+		g1 = 0x24;
+		g2 = 0x25;
+		first = 0x11;
+		last = 0x15;
+		color = 0xc;
+		break;
+	case 3:
+		g1 = 0x21;
+		g2 = 0x21;
+		first = 0x16;
+		last = 0x1d;
+		color = 0xb;
+		break;
+	}
+	glyph4_at(win, 2, 1, g1 + 1);
+	glyph4_at(win, 0x11, 1, g2 + 1);
+	n = 0;
+	for (i = first; i <= last; i++) {
+		if (skill_ok[i] == 1) {
+			set_cursor(win, 1, n + 3);
+			print_message(i + 0x157c, win, color);
+			set_cursor(win, 0x10, n + 3);
+			print_int(win, newpc.skill[i], 3, 1);
+			idx[n] = i;
+			n++;
+		}
+	}
+	set_cursor(win, 1, 0xe);
+	print_message(0x159a, win, 9);
+	set_cursor(win, 0x10, 0xe);
+	print_int(win, newpc.points, 3, 1);
+	win_show(win);
+	win_draw(win);
+	return n;
+}
+
+void pcmk_skills_screen(struct window *win)
+{
+	int i;
+	struct window *win2;
+	int n, idx[10], group, acad;
+
+	win_fill(win, 0x20, 3, 0);
+	win_draw(win);
+	win2 = open_window(0x14, 4, 0x14, 0x10, 0x19, -1, 0, 0);
+	acad = 0;
+	for (i = 0x11; i < 0x16; i++)
+		if (newpc.skill[i] > 0)
+			acad = 1;
+	group = 0;
+	do {
+		n = pcmk_list_skills(win2, win, group, idx);
+		pcmk_spend_points(win, win2, group, idx, n);
+		group = (group + 1) % 4;
+		if (group == 2 && acad == 0)
+			group++;
+	} while (newpc.points > 0);
+	close_window(win2, 0);
+}
+
+void putc5_at(struct window *win, int x, int y, unsigned char c)
+{
+	set_cursor(win, x, y);
+	win_putc(win, c, 5);
+}
+
+void pcmk_pool_mark(struct window *win, struct window *win2, int n)
+{
+	if (n == -1)
+		glyph2_at(win2, 1, 0xc, 0x22);
+	else
+		glyph2_at(win, n / 3 * 10 + 1, n % 3 * 2 + 0xe, n + 0x23);
+}
+
+void pcmk_draw_bar(struct window *win, int show)
+{
+	int i;
+
+	win_fill(win, 0x20, 3, 0);
+	win_hide(win);
+	glyph2_at(win, 0, 0, 0x45);
+	for (i = 1; i < 6; i++)
+		glyph2_at(win, 0, i, 0x47);
+	glyph2_at(win, 0, 6, 0x46);
+	win_show(win);
+	if (show)
+		win_draw(win);
+}
+
+void pcmk_stat_frame(struct window *win)
+{
+	int i;
+
+	win_hide(win);
+	win_fill(win, 0, 1, 0);
+	set_cell(win, 0, 0, 14);
+	set_cell(win, 19, 0, 10);
+	set_cell(win, 0, 2, 21);
+	set_cell(win, 19, 2, 8);
+	for (i = 1; i < 19; i++) {
+		set_cell(win, i, 0, 12);
+		set_cell(win, i, 2, 7);
+	}
+	set_cell(win, 0, 1, 13);
+	set_cell(win, 19, 1, 5);
+	set_cursor(win, 1, 1);
+	print_message(700, win, 18);
+	glyph4_at(win, 2, 1, 34);
+	glyph4_at(win, 17, 1, 34);
+	for (i = 3; i < 9; i++)
+		set_cell(win, 0, i, 5);
+	set_cell(win, 0, 9, 10);
+	set_cell(win, 0, 10, 5);
+	set_cell(win, 0, 11, 22);
+	set_cell(win, 0, 12, 13);
+	set_cell(win, 0, 13, 23);
+	set_cell(win, 0, 14, 5);
+	set_cell(win, 0, 15, 8);
+	set_cell(win, 1, 11, 18);
+	set_cell(win, 1, 13, 7);
+	set_cell(win, 2, 11, 34);
+	set_cell(win, 2, 12, 13);
+	set_cell(win, 2, 13, 11);
+	for (i = 3; i < 6; i++) {
+		set_cell(win, i, 11, 18);
+		set_cell(win, i, 13, 7);
+	}
+	for (i = 6; i < 9; i++) {
+		set_cell(win, i, 11, 18);
+		set_cell(win, i, 13, 12);
+		set_cell(win, i, 15, 7);
+	}
+	for (i = 11; i < 19; i++) {
+		set_cell(win, i, 11, 18);
+		set_cell(win, i, 13, 7);
+	}
+	set_cell(win, 5, 13, 24);
+	set_cell(win, 5, 14, 4);
+	set_cell(win, 5, 15, 6);
+	set_cell(win, 9, 11, 19);
+	set_cell(win, 9, 12, 5);
+	set_cell(win, 9, 13, 10);
+	set_cell(win, 9, 14, 5);
+	set_cell(win, 9, 15, 8);
+	set_cell(win, 10, 11, 17);
+	set_cell(win, 10, 12, 4);
+	set_cell(win, 10, 13, 6);
+	set_cell(win, 19, 11, 19);
+	set_cell(win, 19, 12, 5);
+	set_cell(win, 19, 13, 8);
+	glyph2_at(win, 1, 12, 34);
+	for (i = 0; i < 6; i++)
+		putc5_at(win, i + 3, 12, i + 0x18);
+	set_cursor(win, 1, 14);
+	print_message(3957, win, 18);
+	set_cursor(win, 10, 14);
+	for (i = 0; i < 10; i++)
+		putc_font(win, ' ', 3);
+	set_cursor(win, 1, 15);
+	for (i = 0; i < 4; i++)
+		putc_font(win, ' ', 3);
+	set_cursor(win, 10, 15);
+	for (i = 0; i < 10; i++)
+		putc_font(win, ' ', 3);
+	win_show(win);
+	win_draw(win);
+}
+
+int pcmk_known_spells(int school, int *out)
+{
+	int cnt;
+	int i;
+
+	cnt = 0;
+	for (i = 0; i < 0x52; i++)
+		if (spells[i].school == school && get_bit(newpc.spells, i) == 1) {
+			out[cnt] = i;
+			cnt++;
+		}
+	return cnt;
+}
+
+void spell_lines(struct window *win, int school, int pos, int active, int cnt, int *list)
+{
+	int i;
+
+	pcmk_draw_bar(win, 0);
+	win_hide(win);
+	for (i = -3; i <= 3; i++) {
+		if (pos + i >= 0 && pos + i < cnt) {
+			set_cursor(win, 1, i + 3);
+			print_message(list[pos + i] + 0xfa0, win,
+			    active == 1 && i == 0 ? school_colors[school] : 0x12);
+			if (active == 1 && i == 0)
+				while (win->cx < 0x12)
+					win_putc(win, ' ', school_colors[school]);
+		}
+	}
+	win_show(win);
+	win_draw(win);
+}
+
+int pick_spell(struct window *win, struct window *win2)
+{
+	struct window *w1, *w2;
+	int key, cnt, list[20], result, pos, back, school, cost;
+	int redraw, x, y;
+
+	w1 = open_window(0x14, 4, 0x14, 0x10, 0x16, -1, 0, 0);
+	w2 = open_window(0x15, 7, 0x13, 8, 0x17, -1, 0, 0);
+	win_fill(w2, 0x20, 3, 0);
+	pcmk_stat_frame(w1);
+	pcmk_draw_bar(w2, 1);
+	win_draw(win2);
+	school = 0;
+	for (key = 0; key < 6; key++) {
+		x = key / 3 * 10 + 1;
+		y = key % 3 * 2 + 0xe;
+		set_rect(key, win->x + x, win->y + y, win->x + x, win->y + y);
+	}
+	set_rect(6, w1->x + 1, w1->y + 0xc, w1->x + 1, w1->y + 0xc);
+	do {
+		set_rect(7, 0xff, 0, 0, 0);
+		redraw = 1;
+		do {
+			if (redraw == 1) {
+				if (school == -1) {
+					putc5_at(w1, 1, 0xc, 'c');
+					clear_lines(w1, 0xb, 0xc, 0x12, 0xc);
+					set_cursor(w1, 0xb, 0xc);
+					print_message(0xf74, w1, 9);
+					clear_lines(w1, 6, 0xe, 8, 0xe);
+					cnt = -1;
+					pcmk_draw_bar(w2, 1);
+				} else {
+					putc5_at(win, school / 3 * 10 + 1, school % 3 * 2 + 0xe, 'c');
+					clear_lines(w1, 0xb, 0xc, 0x12, 0xc);
+					set_cursor(w1, 0xb, 0xc);
+					print_message(school + 0xf6e, w1, school_colors[school]);
+					clear_lines(w1, 6, 0xe, 8, 0xe);
+					cnt = pcmk_known_spells(school, list);
+					spell_lines(w2, school, 0, 0, cnt, list);
+				}
+				redraw = 0;
+			}
+			key = pcmk_choose_key(menu_keys, click_rects);
+			if (by_mouse == 1) {
+				if (key == school)
+					key = 5;
+				else {
+					pcmk_pool_mark(win, w1, school);
+					if (key < 6) {
+						school = key;
+						key = 0;
+					} else {
+						school = -1;
+						key = 5;
+						cnt = -1;
+					}
+				}
+				redraw = 1;
+			} else switch (key) {
+			case 1:
+				if (school == -1) {
+					pcmk_pool_mark(win, w1, school);
+					school = 4;
+					redraw = 1;
+				} else if (school - 3 >= 0) {
+					pcmk_pool_mark(win, w1, school);
+					school -= 3;
+					redraw = 1;
+				}
+				break;
+			case 2:
+				if (school != -1 && school % 3 > 0) {
+					pcmk_pool_mark(win, w1, school);
+					school--;
+					redraw = 1;
+				}
+				break;
+			case 3:
+				if (school != -1) {
+					pcmk_pool_mark(win, w1, school);
+					redraw = 1;
+					if (school + 3 < 6)
+						school = school + 3;
+					else
+						school = -1;
+				}
+				break;
+			case 4:
+				if (school != -1 && school % 3 + 1 < 3) {
+					pcmk_pool_mark(win, w1, school);
+					school++;
+					redraw = 1;
+				}
+				break;
+			}
+		} while (key != 5 || cnt == 0);
+		if (school == -1) {
+			close_window(w1, 0);
+			close_window(w2, 0);
+			return -1;
+		}
+		pcmk_pool_mark(win, w1, school);
+		pos = 0;
+		back = 0;
+		set_rect(7, w2->x, w2->y, w2->x, w2->y);
+		set_rect(8, w2->x, w2->y + 6, w2->x, w2->y + 6);
+		set_rect(9, w2->x + 1, w2->y + 3, w2->x + 0x12, w2->y + 3);
+		set_rect(10, 0xff, 0, 0, 0);
+		do {
+			spell_lines(w2, school, pos, 1, cnt, list);
+			cost = spells[list[pos]].cost;
+			set_cursor(w1, 6, 0xe);
+			if (newpc.mana[school].cur < cost)
+				win_puts(w1, "***", school_colors[school]);
+			else
+				print_int(w1, cost, 3, school_colors[school]);
+			key = pcmk_choose_key(menu_keys, click_rects);
+			if (by_mouse == 1)
+				switch (key) {
+				case 0:
+				case 1:
+				case 2:
+				case 3:
+				case 4:
+				case 5:
+					school = key;
+					key = 1;
+					break;
+				case 6:
+					close_window(w1, 0);
+					close_window(w2, 0);
+					return -1;
+				case 7:
+					key = 2;
+					break;
+				case 8:
+					key = 4;
+					break;
+				case 9:
+					key = 5;
+					break;
+				}
+			switch (key) {
+			case 1:
+				back = 1;
+				break;
+			case 2:
+				if (pos > 0)
+					pos--;
+				break;
+			case 4:
+				if (pos + 1 < cnt)
+					pos++;
+				break;
+			}
+		} while (key != 5 && back != 1);
+	} while (back == 1);
+	result = list[pos];
+	close_window(w1, 0);
+	close_window(w2, 0);
+	return result;
+}
+
+void pcmk_learn_spell(struct window *win, struct window *win2, int kind)
+{
+	int i, n, spell, lvl, mask, glyph;
+	char saved[12];
+	int pools[6];
+
+	switch (kind) {
+	case 0:
+		mask = 8;
+		glyph = 0x1c;
+		break;
+	case 1:
+		mask = 4;
+		glyph = 0x1a;
+		break;
+	case 3:
+		mask = 2;
+		glyph = 0x1b;
+		break;
+	case 2:
+		mask = 1;
+		glyph = 0x19;
+		break;
+	}
+	memmove(saved, newpc.spells, 12);
+	memset(newpc.spells, 0, 12);
+	lvl = 1;
+	n = 0;
+	for (i = 0; i < 0x52; i++)
+		if ((mask & spells[i].casters) && spells[i].lvl <= lvl &&
+		    get_bit(saved, i) == 0) {
+			set_bit(newpc.spells, i, 1);
+			n++;
+		}
+	if (n == 0) {
+		memmove(newpc.spells, saved, 12);
+		return;
+	}
+	win_fill(win2, 0x20, 3, 0);
+	win_hide(win2);
+	set_cursor(win2, 1, 1);
+	print_message(0x2bf, win2, 0x12);
+	win_show(win2);
+	for (i = 0; i < 6; i++) {
+		pools[i] = newpc.mana[i].cur;
+		newpc.mana[i].cur = 999;
+	}
+	while ((spell = pick_spell(win, win2)) == -1)
+		;
+	memmove(newpc.spells, saved, 12);
+	for (i = 0; i < 6; i++)
+		newpc.mana[i].cur = pools[i];
+	set_bit(newpc.spells, spell, 1);
+	i = spells[spell].lvl * 2 + 1;
+	n = spells[spell].school;
+	if (spells[spell].cost > newpc.mana[n].max + i)
+		i = spells[spell].cost - newpc.mana[n].max;
+	newpc.mana[n].max += i;
+	newpc.mana[n].cur += i;
+	newpc.picks[kind]--;
+	pcmk_show_pools();
+}
+
+void show_stats(void)
+{
+	int i;
+
+	for (i = 0; i < 8; i++) {
+		msg_at(i + 0xcc, sheet, 1, i + 5, 5);
+		sheet->cx++;
+		print_int(sheet, newpc.stats[i], 2, 1);
+	}
+	if (bonus >= 0) {
+		set_cursor(sheet, 10, 11);
+		print_message(0x453, sheet, -7);
+		sheet->cx++;
+		print_int(sheet, bonus, 2, 7);
+	}
+	msg_at(0xd4, sheet, 10, 5, 4);
+	sheet->cx++;
+	print_int(sheet, newpc.hp, 4, 6);
+	win_putc(sheet, '/', 8);
+	set_cursor(sheet, 14, 6);
+	print_int(sheet, newpc.maxhp, 4, 6);
+	msg_at(0xd5, sheet, 10, 8, 4);
+	sheet->cx += 2;
+	print_int(sheet, newpc.sp, 3, 6);
+	win_putc(sheet, '/', 8);
+	set_cursor(sheet, 15, 9);
+	print_int(sheet, newpc.maxsp, 3, 6);
+}
+
+void pcmk_raise_stats(char *tab)
+{
+	int i;
+
+	for (i = 0; i < 8; i++)
+		if (newpc.stats[i] < tab[i] - 'A')
+			newpc.stats[i] = tab[i] - 'A';
+}
+
+void pcmk_need_stats(int k, char *tab, int apply)
+{
+	int v, left;
+	int i;
+
+	left = bonus;
+	for (i = 0; i < 8; i++) {
+		v = newpc.stats[i];
+		while (tab[i] - 'A' > v) {
+			v++;
+			left--;
+			if (apply == 1) {
+				newpc.stats[i]++;
+				bonus--;
+				show_stats();
+			}
+		}
+	}
+	class_ok[k] = left >= 0 ? 1 : 0;
+}
+
+void pcmk_open_classes(void)
+{
+	int k;
+
+	for (k = 0; k <= 13; k++)
+		switch (k) {
+		case 0:
+			pcmk_need_stats(k, "MAAAAAAA", 0);
+			break;
+		case 1:
+			pcmk_need_stats(k, "AMAAAAAA", 0);
+			break;
+		case 2:
+			pcmk_need_stats(k, "AAMAAAIA", 0);
+			break;
+		case 3:
+			pcmk_need_stats(k, "AAAAMIAA", 0);
+			break;
+		case 4:
+			pcmk_need_stats(k, "KIILKIIA", 0);
+			break;
+		case 5:
+			pcmk_need_stats(k, "ANAANAAA", 0);
+			break;
+		case 6:
+			pcmk_need_stats(k, "AKAAMIMA", 0);
+			break;
+		case 7:
+			pcmk_need_stats(k, "KOAOAAKA", 0);
+			break;
+		case 8:
+			if (newpc.sex == 1)
+				pcmk_need_stats(k, "KALLKLIA", 0);
+			else
+				class_ok[k] = 0;
+			break;
+		case 9:
+			pcmk_need_stats(k, "APPAAAIA", 0);
+			break;
+		case 10:
+			pcmk_need_stats(k, "MJMMJJOA", 0);
+			break;
+		case 11:
+			pcmk_need_stats(k, "MLAJMOIA", 0);
+			break;
+		case 12:
+			pcmk_need_stats(k, "NINAKNIA", 0);
+			break;
+		case 13:
+			pcmk_need_stats(k, "MKKMMMAA", 0);
+			break;
+		}
+}
+
+void pcmk_class_stats(int k)
+{
+	switch (k) {
+	case 0:
+		pcmk_need_stats(k, "MAAAAAAA", 1);
+		break;
+	case 1:
+		pcmk_need_stats(k, "AMAAAAAA", 1);
+		break;
+	case 2:
+		pcmk_need_stats(k, "AAMAAAIA", 1);
+		break;
+	case 3:
+		pcmk_need_stats(k, "AAAAMIAA", 1);
+		break;
+	case 4:
+		pcmk_need_stats(k, "KIILKIIA", 1);
+		break;
+	case 5:
+		pcmk_need_stats(k, "ANAANAAA", 1);
+		break;
+	case 6:
+		pcmk_need_stats(k, "AKAAMIMA", 1);
+		break;
+	case 7:
+		pcmk_need_stats(k, "KOAOAAKA", 1);
+		break;
+	case 8:
+		pcmk_need_stats(k, "KALLKLIA", 1);
+		break;
+	case 9:
+		pcmk_need_stats(k, "APPAAAIA", 1);
+		break;
+	case 10:
+		pcmk_need_stats(k, "MJMMJJOA", 1);
+		break;
+	case 11:
+		pcmk_need_stats(k, "MLAJMOIA", 1);
+		break;
+	case 12:
+		pcmk_need_stats(k, "NINAKNIA", 1);
+		break;
+	case 13:
+		pcmk_need_stats(k, "MKKMMMAA", 1);
+		break;
+	}
+}
+
+void pcmk_race_stats(int r)
+{
+	switch (r) {
+	case 0:
+		pcmk_raise_stats("JIIJJIIA");
+		break;
+	case 1:
+		pcmk_raise_stats("HKKHJJIA");
+		break;
+	case 2:
+		pcmk_raise_stats("LGKMHHHA");
+		break;
+	case 3:
+		pcmk_raise_stats("KHNKIGGA");
+		break;
+	case 4:
+		pcmk_raise_stats("IHGJKHNA");
+		break;
+	case 5:
+		pcmk_raise_stats("FLGGKOMA");
+		break;
+	case 6:
+		pcmk_raise_stats("MFFOIKDA");
+		break;
+	case 7:
+		pcmk_raise_stats("KHGMKIGA");
+		break;
+	case 8:
+		pcmk_raise_stats("HKHHKMKA");
+		break;
+	case 9:
+		pcmk_raise_stats("IGMKIIKA");
+		break;
+	case 10:
+		pcmk_raise_stats("KKGKHHJA");
+		break;
+	}
+}
+
+void sex_stats(int sex)
+{
+	if (sex == 1) {
+		newpc.stats[0] = newpc.stats[0] - 2;
+		newpc.stats[6]++;
+		newpc.stats[7]++;
+	}
+}
+
+void pick_race(void)
+{
+	int r, i, flags[20];
+
+	for (i = 0; i <= 10; i++)
+		flags[i] = 1;
+	flags[11] = -1;
+	win_fill(prompt_win, 0x20, 3, 0);
+	win_draw(prompt_win);
+	set_cursor(prompt_win, 9, 1);
+	print_message(0x450, prompt_win, 0x12);
+	win_fill(menu_win, 0x20, 3, 0);
+	win_draw(menu_win);
+	show_title(0x45c);
+	r = pcmk_menu(menu_win, 0x64, flags, 1, 1, 10, 11, 5, 0);
+	clear_status();
+	win_fill(menu_win, 0x20, 3, 0);
+	win_draw(menu_win);
+	newpc.race = r;
+	set_cursor(sheet, 15, 1);
+	msg_puts(newpc.race + 0x64, sheet, 1);
+	pcmk_race_stats(r);
+	show_stats();
+}
+
+void pick_sex(void)
+{
+	int r, i;
+	char buf[80];
+	int flags[20];
+
+	for (i = 0; i <= 1; i++)
+		flags[i] = 1;
+	flags[2] = -1;
+	win_fill(prompt_win, 0x20, 3, 0);
+	win_draw(prompt_win);
+	set_cursor(prompt_win, 10, 1);
+	print_message(0x451, prompt_win, 0x12);
+	win_fill(menu_win, 0x20, 3, 0);
+	win_draw(menu_win);
+	show_title(0x45d);
+	r = pcmk_menu(menu_win, 0x8c, flags, 1, 1, 10, 11, 5, 0);
+	clear_status();
+	win_fill(menu_win, 0x20, 3, 0);
+	win_draw(menu_win);
+	newpc.sex = r;
+	set_cursor(sheet, 13, 1);
+	get_message(newpc.sex + 0x8c, buf);
+	win_putc(sheet, (unsigned char)buf[0], 1);
+	win_putc(sheet, '-', 1);
+	sex_stats(r);
+	show_stats();
+}
+
+void pick_class(void)
+{
+	int k, i, flags[20];
+
+	pcmk_open_classes();
+	for (i = 0; i <= 13; i++)
+		if (class_ok[i] == 1)
+			flags[i] = 1;
+		else
+			flags[i] = 0;
+	flags[14] = -1;
+	win_fill(prompt_win, 0x20, 3, 0);
+	win_draw(prompt_win);
+	set_cursor(prompt_win, 7, 1);
+	print_message(0x452, prompt_win, 0x12);
+	win_fill(menu_win, 0x20, 3, 0);
+	win_draw(menu_win);
+	show_title(0x45e);
+	k = pcmk_menu(menu_win, 0x78, flags, 1, 1, 10, 11, 5, 0);
+	clear_status();
+	win_fill(menu_win, 0x20, 3, 0);
+	win_draw(menu_win);
+	newpc.klass = k;
+	msg_at(newpc.klass + 0x78, sheet, 13, 2, 1);
+	pcmk_class_stats(k);
+	show_stats();
+}
+
+void place_bonus(void)
+{
+	int key, i, added[8];
+
+	win_fill(prompt_win, 0x20, 3, 0);
+	win_draw(prompt_win);
+	set_cursor(prompt_win, 7, 1);
+	print_message(0x460, prompt_win, 0x12);
+	set_cursor(prompt_win, 1, 2);
+	print_message(0x454, prompt_win, 0x12);
+	prompt_win->cx += 2;
+	print_message(0x455, prompt_win, 0x12);
+	memset(added, 0, sizeof added);
+	i = 0;
+	set_cursor(sheet, 7, i + 5);
+	win_putc(sheet, 'b', 7);
+	set_rect(0, prompt_win->x + 1, prompt_win->y + 2, prompt_win->x + 1, prompt_win->y + 2);
+	set_rect(1, prompt_win->x + 2, prompt_win->y + 2, prompt_win->x + 2, prompt_win->y + 2);
+	set_rect(2, prompt_win->x + 0x15, prompt_win->y + 2, prompt_win->x + 0x15, prompt_win->y + 2);
+	set_rect(3, prompt_win->x + 0x16, prompt_win->y + 2, prompt_win->x + 0x16, prompt_win->y + 2);
+	set_rect(4, 0xff, 0, 0, 0);
+	do {
+		set_cursor(prompt_win, 12, 3);
+		if (bonus == 0) {
+			print_message(0x456, prompt_win, 0x12);
+			set_rect(4, prompt_win->x + 0x12, prompt_win->y + 3,
+			    prompt_win->x + 0x12, prompt_win->y + 3);
+			set_rect(5, 0xff, 0, 0, 0);
+		} else {
+			while (prompt_win->cx < 0x26)
+				putc_font(prompt_win, ' ', 3);
+			set_rect(4, 0xff, 0, 0, 0);
+		}
+		key = pcmk_choose_key(menu_keys, click_rects);
+		if (by_mouse == 1)
+			switch (key) {
+			case 0:
+				key = 1;
+				break;
+			case 1:
+				key = 3;
+				break;
+			case 2:
+				key = 2;
+				break;
+			case 3:
+				key = 4;
+				break;
+			case 4:
+				key = 5;
+				break;
+			}
+		switch (key) {
+		case 1:
+			if (added[i] > 0) {
+				newpc.stats[i]--;
+				added[i]--;
+				bonus++;
+				play_sound(1);
+				show_stats();
+			} else
+				play_sound(0);
+			break;
+		case 2:
+			set_cursor(sheet, 7, i + 5);
+			win_putc(sheet, ' ', 7);
+			if (i > 0)
+				i--;
+			else
+				i = 6;
+			set_cursor(sheet, 7, i + 5);
+			win_putc(sheet, 'b', 7);
+			break;
+		case 3:
+			if (newpc.stats[i] < 18 && bonus > 0) {
+				newpc.stats[i]++;
+				added[i]++;
+				bonus--;
+				play_sound(1);
+				show_stats();
+			} else
+				play_sound(0);
+			break;
+		case 4:
+			set_cursor(sheet, 7, i + 5);
+			win_putc(sheet, ' ', 7);
+			if (i < 6)
+				i++;
+			else
+				i = 0;
+			set_cursor(sheet, 7, i + 5);
+			win_putc(sheet, 'b', 7);
+			break;
+		}
+		if (key == 5 && bonus > 0)
+			play_sound(0);
+	} while (key != 5 || bonus > 0);
+	set_cursor(sheet, 7, i + 5);
+	win_putc(sheet, ' ', 7);
+}
+
+void roll_karma(void)
+{
+	int spin;
+
+	win_fill(prompt_win, 0x20, 3, 0);
+	win_draw(prompt_win);
+	set_cursor(prompt_win, 9, 1);
+	print_message(0x457, prompt_win, 0x12);
+	spin = 1;
+	do {
+		newpc.stats[7] = rnd(19);
+		if (newpc.sex == 1)
+			newpc.stats[7]++;
+		set_cursor(sheet, 5, 12);
+		print_int(sheet, newpc.stats[7], 2, 1);
+		if (any_click())
+			spin = 0;
+		if (key_ready(1) == 1 && (unsigned char)read_key(1) == '\r')
+			spin = 0;
+	} while (spin);
+	show_stats();
+}
+
+void set_react(int i, int k)
+{
+	newpc.react[i] = 40 - abs(newpc.stats[7] - k) * 4;
+}
+
+void init_react(void)
+{
+	set_react(0, 9);
+	set_react(1, 9);
+	set_react(2, 9);
+	set_react(3, 9);
+	set_react(4, 9);
+	set_react(5, 9);
+	set_react(6, 9);
+	set_react(7, 9);
+	set_react(8, 9);
+	set_react(9, 9);
+	set_react(10, 9);
+	set_react(11, 9);
+	set_react(12, 9);
+	set_react(13, 9);
+	set_react(14, 9);
+	set_react(15, 9);
+	set_react(16, 9);
+	set_react(17, 9);
+	set_react(18, 9);
+	set_react(19, 9);
+	set_react(20, 9);
+	set_react(21, 9);
+	set_react(22, 9);
+	set_react(23, 9);
+	set_react(24, 9);
+	set_react(25, 9);
+	set_react(26, 9);
+	set_react(27, 9);
+	set_react(28, 9);
+	set_react(29, 9);
+	set_react(30, 9);
+	set_react(31, 9);
+}
+
+void pcmk_give_item(int id)
+{
+	int i;
+	struct itemrec rec;
+	struct item *it;
+	int n;
+
+	db_io(1, &rec, id, 0);
+	it = &newpc.items[newpc.nitems];
+	newpc.nitems++;
+	it->charges = rec.charges.n * rec.charges.sides + rec.charges.base;
+	it->id = id;
+	it->kind = rec.kind;
+	it->glyph = rec.glyph;
+	it->weight = rec.weight;
+	it->flags = 0;
+	if (rec.flags & 8)
+		it->flags |= 4;
+	if (rec.flags & 4)
+		it->flags |= 8;
+	if (rec.flags & 0x10)
+		it->flags |= 0x10;
+	if (rec.flags & 0x20)
+		it->flags |= 0x20;
+	if (rec.flags & 2)
+		it->flags |= 0x40;
+	newpc.load = 0;
+	for (i = 0; i < newpc.nitems; i++) {
+		n = newpc.items[i].charges;
+		if (n < 1)
+			n = 1;
+		newpc.load += newpc.items[i].weight * n;
+	}
+}
+
+void item_set(int a, int b, int c, int d, int e)
+{
+	int i, list[5];
+
+	list[0] = a;
+	list[1] = b;
+	list[2] = c;
+	list[3] = d;
+	list[4] = e;
+	for (i = 0; i < 5; i++)
+		if (list[i] > 0)
+			pcmk_give_item(list[i]);
+}
+
+void start_items(void)
+{
+	switch (newpc.klass) {
+	case 0:
+		item_set(0x8, 0x87, 0x84, 0x82, 0x8d);
+		break;
+	case 1:
+		item_set(0x12, 0x7a, 0x7b, 0x82, 0x14f);
+		break;
+	case 2:
+		item_set(0x18, 0x7a, 0x7b, 0x82, 0x13c);
+		break;
+	case 3:
+		item_set(0x6, 0x78, 0x79, 0x83, 0x1b);
+		break;
+	case 4:
+		item_set(0x1f, 0x21, 0x7e, 0x7f, 0x83);
+		break;
+	case 5:
+		item_set(0x12, 0x7a, 0x7b, 0x82, 0x146);
+		break;
+	case 6:
+		item_set(0x1d, 0x1e, 0x78, 0x79, 0x37);
+		break;
+	case 7:
+		item_set(0x1, 0x7a, 0x7b, 0x82, 0xf1);
+		break;
+	case 8:
+		item_set(0x16, 0x7c, 0x7d, 0x82, 0x8a);
+		break;
+	case 9:
+		item_set(0x18, 0x7a, 0x7b, 0x82, 0xa3);
+		break;
+	case 10:
+		item_set(0x9, 0x85, 0x86, 0x83, 0x8f);
+		break;
+	case 11:
+		item_set(0xa, 0x4, 0x7a, 0x7b, 0x82);
+		break;
+	case 12:
+		item_set(0x19, 0x2f, 0x7a, 0x7b, 0x82);
+		break;
+	case 13:
+		item_set(0x2f, 0xa0, 0x9e, 0x9f, 0xa1);
+		break;
+	}
+}
+
+void pcmk_add_resist(int i, int n)
+{
+	int v;
+
+	v = newpc.resist[i] + n;
+	v = v >= 0 ? (v > 125 ? 125 : v) : 0;
+	newpc.resist[i] = v;
+}
+
+void pcmk_class_resist(char *tab)
+{
+	int i;
+
+	for (i = 0; i < 14; i++) {
+		newpc.resist[i] = 0;
+		pcmk_add_resist(i, (tab[i] - 'A') * 4);
+	}
+}
+
+void pcmk_init_combat(void)
+{
+	int i, j;
+
+	switch (newpc.klass) {
+	case 0:
+		pcmk_class_resist("ACBCBCCCCHCHBA");
+		break;
+	case 4:
+	case 8:
+		pcmk_class_resist("ACCCCDCCCHHKDA");
+		break;
+	case 10:
+		pcmk_class_resist("ACCCCDCCCIFKEA");
+		break;
+	case 11:
+		pcmk_class_resist("ACHCHDCCCHFIDA");
+		break;
+	case 13:
+		pcmk_class_resist("ACKCHHGCCIECBA");
+		break;
+	case 1:
+	case 5:
+		pcmk_class_resist("ACBCCDECCEEEGA");
+		break;
+	case 7:
+		pcmk_class_resist("ACICIBHCCFKFFA");
+		break;
+	case 2:
+	case 9:
+		pcmk_class_resist("ACECCEGCCIFKFA");
+		break;
+	case 12:
+		pcmk_class_resist("ACKCGDHCCFKIDA");
+		break;
+	case 3:
+	case 6:
+		pcmk_class_resist("ACHCHHGCCCECHA");
+		break;
+	}
+	switch (newpc.race) {
+	case 0:
+		pcmk_add_resist(11, 20);
+		break;
+	case 2:
+	case 4:
+		pcmk_add_resist(6, newpc.stats[3] / 5 * 5);
+		/* fall through */
+	case 3:
+		pcmk_add_resist(12, newpc.stats[3] / 5 * 5);
+		break;
+	case 1:
+		pcmk_add_resist(9, 20);
+		break;
+	case 5:
+		pcmk_add_resist(12, 25);
+		pcmk_add_resist(4, 25);
+		pcmk_add_resist(7, 25);
+		pcmk_add_resist(10, 25);
+		pcmk_add_resist(11, 25);
+		break;
+	case 6:
+	case 7:
+		pcmk_add_resist(10, 25);
+		pcmk_add_resist(8, 10);
+		pcmk_add_resist(3, -20);
+		break;
+	case 8:
+		pcmk_add_resist(7, 15);
+		pcmk_add_resist(4, 20);
+		/* fall through */
+	case 9:
+		pcmk_add_resist(3, 20);
+		break;
+	case 10:
+		pcmk_add_resist(12, 25);
+		pcmk_add_resist(3, 15);
+		break;
+	}
+	if (newpc.stats[3] > 15) {
+		pcmk_add_resist(6, 5);
+		pcmk_add_resist(11, 5);
+	}
+	if (newpc.stats[1] > 15)
+		pcmk_add_resist(9, 5);
+	if (newpc.stats[5] > 15) {
+		pcmk_add_resist(7, 5);
+		pcmk_add_resist(4, 5);
+	}
+	for (i = 0; i < 2; i++) {
+		newpc.slots[i].range = 0;
+		newpc.slots[i].poison = 0;
+		for (j = 0; j < 8; j++)
+			newpc.slots[i].special[j] = 0;
+		newpc.slots[i].hit = 0;
+		newpc.slots[i].dmg.n = 2;
+		newpc.slots[i].dmg.sides = 2;
+		newpc.slots[i].dmg.base = 0;
+		newpc.slots[i].ways = 0x20;
+	}
+	i = newpc.skill[9] / 5;
+	j = newpc.skill[0x1d] / 5;
+	if (newpc.klass == 13 || newpc.klass == 12) {
+		newpc.slots[0].dmg.sides = i / 3 + 2;
+		newpc.slots[0].ways |= 0x40;
+		newpc.slots[0].special[6] = j + 5;
+	} else {
+		if (i > 0) {
+			newpc.slots[0].dmg.sides = i / 4 + 1;
+			newpc.slots[0].ways |= 0x40;
+		}
+		if (j > 0)
+			newpc.slots[0].special[6] = j;
+	}
+	if (newpc.stats[0] > 15)
+		newpc.slots[0].dmg.base++;
+	if (newpc.stats[0] > 17)
+		newpc.slots[0].dmg.base++;
+	if (newpc.stats[4] > 15)
+		newpc.slots[0].hit -= 5;
+	if (newpc.stats[4] > 17) {
+		newpc.slots[0].hit -= 5;
+		newpc.slots[1].hit -= 5;
+	}
+	newpc.ac[0] = 10;
+	if (newpc.stats[5] > 15)
+		newpc.ac[0]--;
+	if (newpc.stats[5] > 17)
+		newpc.ac[0]--;
+	if (newpc.race == 5)
+		newpc.ac[0] -= 2;
+	newpc.ac[2] = 0;
+	for (i = 3; i < 8; i++)
+		newpc.ac[i] = newpc.ac[0];
+}
+
+/* int a, b, c: unused */
+void pcmk_class_skills(int a, int b, int c)
+{
+	int intl, pie, dex, spd, vit, n;
+
+	intl = newpc.stats[1];
+	pie = newpc.stats[2];
+	vit = newpc.stats[3];
+	dex = newpc.stats[4];
+	spd = newpc.stats[5];
+	newpc.points = rnd(9) + 10;
+	n = 0;
+	switch (newpc.klass) {
+	case 1:
+		n = rnd(4) + intl / 3 + 3;
+		newpc.skill[28] = n;
+		break;
+	case 2:
+		n = rnd(4) + pie / 3 + 3;
+		newpc.skill[26] = n;
+		break;
+	case 3:
+		n = rnd(4) + (intl + dex) / 2 / 3 + 3;
+		newpc.skill[15] = n;
+		break;
+	case 4:
+		n = rnd(3) + (intl + vit) / 2 / 5 + 2;
+		newpc.skill[11] = n;
+		newpc.points = newpc.points - n;
+		n = rnd(3) + (dex + spd) / 2 / 5 + 2;
+		newpc.skill[7] = n;
+		break;
+	case 6:
+		n = rnd(4) + (intl + dex) / 2 / 3 + 3;
+		newpc.skill[12] = n;
+		break;
+	case 5:
+		n = rnd(4) + intl / 3 + 3;
+		newpc.skill[25] = n;
+		break;
+	case 7:
+		n = rnd(4) + (intl + pie) / 2 / 3 + 3;
+		newpc.skill[27] = n;
+		break;
+	case 9:
+		n = rnd(3) + intl / 5 + 2;
+		newpc.skill[28] = n;
+		newpc.points = newpc.points - n;
+		n = rnd(3) + pie / 5 + 2;
+		newpc.skill[26] = n;
+		break;
+	case 8:
+		n = rnd(4) + (dex + spd) / 2 / 3 + 3;
+		newpc.skill[4] = n;
+		break;
+	case 10:
+	case 11:
+		n = rnd(4) + (dex + spd) / 2 / 3 + 3;
+		newpc.skill[1] = n;
+		break;
+	case 12:
+		n = rnd(3) + (dex + spd) / 2 / 5 + 2;
+		newpc.skill[9] = n;
+		newpc.points = newpc.points - n;
+		n = rnd(3) + (intl + pie) / 2 / 5 + 2;
+		newpc.skill[27] = n;
+		break;
+	case 13:
+		n = rnd(3) + (dex + spd) / 2 / 5 + 2;
+		newpc.skill[9] = n;
+		newpc.points = newpc.points - n;
+		n = rnd(3) + (dex + spd) / 2 / 5 + 2;
+		newpc.skill[16] = n;
+		break;
+	}
+	if (newpc.points > n)
+		newpc.points = newpc.points - n;
+	else
+		newpc.points = 0;
+}
+
+void roll_vitals(void)
+{
+	int hp, sta, load, str, vit;
+
+	newpc.rest_hp = 1;
+	newpc.rest_sp = 10;
+	newpc.age = rnd(1000) + 6570;
+	str = newpc.stats[0];
+	vit = newpc.stats[3];
+	switch (newpc.klass) {
+	case 0:
+		hp = rnd(5) + 6;
+		pcmk_class_skills(4, 0, 0);
+		break;
+	case 1:
+		hp = rnd(3) + 2;
+		pcmk_class_skills(1, 0, 3);
+		break;
+	case 2:
+		hp = rnd(4) + 4;
+		pcmk_class_skills(1, 0, 3);
+		break;
+	case 3:
+		hp = rnd(4) + 3;
+		pcmk_class_skills(1, 2, 1);
+		break;
+	case 4:
+		hp = rnd(4) + rnd(4) + 6;
+		pcmk_class_skills(2, 2, 0);
+		break;
+	case 5:
+		hp = rnd(4) + 3;
+		pcmk_class_skills(0, 1, 3);
+		break;
+	case 6:
+		hp = rnd(4) + 2;
+		pcmk_class_skills(1, 2, 1);
+		break;
+	case 7:
+		hp = rnd(3) + 3;
+		pcmk_class_skills(0, 1, 3);
+		break;
+	case 8:
+		hp = rnd(5) + 5;
+		pcmk_class_skills(3, 1, 0);
+		break;
+	case 9:
+		hp = rnd(4) + 3;
+		pcmk_class_skills(0, 0, 4);
+		break;
+	case 10:
+		hp = rnd(7) + 8;
+		pcmk_class_skills(2, 1, 2);
+		break;
+	case 11:
+		hp = rnd(4) + rnd(4) + 6;
+		pcmk_class_skills(2, 1, 1);
+		break;
+	case 12:
+		hp = rnd(4) + 4;
+		pcmk_class_skills(1, 2, 1);
+		break;
+	case 13:
+		hp = rnd(5) + 4;
+		pcmk_class_skills(2, 2, 1);
+		break;
+	}
+	sta = (vit * 2 + str) * 3;
+	load = (str * 2 + vit) * 3;
+	if (vit < 8)
+		hp--;
+	if (vit > 15) {
+		hp++;
+		sta += vit;
+	}
+	if (vit > 17) {
+		hp++;
+		sta += vit;
+	}
+	if (str > 15)
+		load += str;
+	if (str > 17)
+		load += str;
+	newpc.hp = hp;
+	newpc.maxhp = hp;
+	newpc.sp = sta;
+	newpc.maxsp = sta;
+	newpc.load = 0;
+	newpc.maxload = load * 15;
+	if (newpc.race == 5)
+		newpc.maxload = newpc.maxload * 2 / 3;
+}
+
+void set_pools(int a, int b, int c, int d, int e, int f)
+{
+	newpc.mana_regen[0] = a < 1 ? 1 : a;
+	newpc.mana_regen[1] = b < 1 ? 1 : b;
+	newpc.mana_regen[2] = c < 1 ? 1 : c;
+	newpc.mana_regen[3] = d < 1 ? 1 : d;
+	newpc.mana_regen[4] = e < 1 ? 1 : e;
+	newpc.mana_regen[5] = f < 1 ? 1 : f;
+}
+
+void init_magic(void)
+{
+	int vit, b;
+
+	vit = newpc.stats[3];
+	b = 0;
+	if (vit > 15)
+		b++;
+	if (newpc.race == 5)
+		b++;
+	if (newpc.race == 6)
+		b--;
+	switch (newpc.klass) {
+	case 0:
+	case 3:
+		set_pools(b + 1, b + 1, b + 1, b + 1, b + 1, b + 1);
+		break;
+	case 1:
+		newpc.picks[0] = 2;
+		set_pools(b + 3, b + 3, b + 2, b + 2, b + 2, b + 3);
+		break;
+	case 2:
+		newpc.picks[1] = 2;
+		set_pools(b + 2, b + 2, b + 3, b + 3, b + 2, b + 3);
+		break;
+	case 4:
+		set_pools(b + 1, b + 1, b + 1, b + 1, b + 1, b + 1);
+		break;
+	case 5:
+		newpc.picks[2] = 2;
+		set_pools(b + 3, b + 2, b + 3, b + 3, b + 2, b + 2);
+		break;
+	case 6:
+		set_pools(b + 1, b + 1, b + 1, b + 1, b + 1, b + 1);
+		break;
+	case 7:
+		newpc.picks[3] = 2;
+		set_pools(b + 2, b + 2, b + 2, b + 2, b + 4, b + 2);
+		break;
+	case 8:
+		set_pools(b + 1, b + 1, b + 1, b + 1, b + 1, b + 1);
+		break;
+	case 9:
+		newpc.picks[0] = 1;
+		newpc.picks[1] = 1;
+		set_pools(b + 1, b + 1, b + 1, b + 1, b + 3, b + 3);
+		break;
+	case 10:
+		set_pools(b + 1, b + 1, b + 1, b + 1, b + 1, b + 1);
+		break;
+	case 11:
+		set_pools(b + 1, b + 1, b + 1, b + 1, b + 1, b + 1);
+		break;
+	case 12:
+		set_pools(b + 1, b + 1, b + 1, b + 1, b + 1, b + 1);
+		break;
+	case 13:
+		set_pools(b + 1, b + 1, b + 1, b + 1, b + 1, b + 1);
+		break;
+	}
+}
+
+void pcmk_load_portrait(int n)
+{
+	int fd;
+	char name[20];
+	int size;
+	char buf[289];
+
+	strcpy(name, "WPORT1.EGA");
+	size = 32;
+	name[5] = n / 14 + '1';
+	n = n % 14;
+	if ((fd = file_open(name, 0)) == -1)
+		die(14);
+	file_seek(fd, (n * size * 9), 0);
+	file_read(fd, buf, size * 9);
+	file_close(fd);
+	set_glyphs(buf, 2, 0x48, 9);
+}
+
+void pcmk_pick_portrait(void)
+{
+	int key, old;
+
+	win_fill(menu_win, 0x20, 3, 0);
+	win_draw(menu_win);
+	win_fill(prompt_win, 0x20, 3, 0);
+	win_draw(prompt_win);
+	set_cursor(prompt_win, 9, 1);
+	print_message(0x458, prompt_win, 0x12);
+	set_cursor(prompt_win, 12, 2);
+	print_message(0x459, prompt_win, 0x12);
+	old = -1;
+	show_title(0x45f);
+	set_rect(0, prompt_win->x + 9, prompt_win->y + 1, prompt_win->x + 9, prompt_win->y + 1);
+	set_rect(1, prompt_win->x + 10, prompt_win->y + 1, prompt_win->x + 10, prompt_win->y + 1);
+	set_rect(2, prompt_win->x + 0x12, prompt_win->y + 2, prompt_win->x + 0x12, prompt_win->y + 2);
+	set_rect(3, 0xff, 0, 0, 0);
+	do {
+		if (newpc.portrait != old) {
+			pcmk_load_portrait(newpc.portrait);
+			old = newpc.portrait;
+		}
+		draw_face(menu_win, 8, 3);
+		key = pcmk_choose_key(menu_keys, click_rects);
+		if (by_mouse == 1)
+			switch (key) {
+			case 0:
+				key = 1;
+				break;
+			case 1:
+				key = 3;
+				break;
+			case 2:
+				key = 5;
+				break;
+			}
+		switch (key) {
+		case 1:
+			newpc.portrait = (newpc.portrait + 41) % 42;
+			break;
+		case 3:
+			newpc.portrait = (newpc.portrait + 1) % 42;
+			break;
+		}
+	} while (key != 5);
+	clear_status();
+	win_fill(menu_win, 0x20, 3, 0);
+	win_draw(menu_win);
+	win_fill(prompt_win, 0x20, 3, 0);
+	win_draw(prompt_win);
+	draw_face(sheet, 1, 1);
+}
+
+void init_char(void)
+{
+	int i;
+
+	newpc.swings = 1;
+	newpc.attacks = 1;
+	newpc.init = newpc.stats[5] + 1;
+	newpc.hit_pen = 100;
+	roll_vitals();
+	init_magic();
+	newpc.heal = 0;
+	newpc.drain = 0;
+	newpc.tiring = 0;
+	newpc.title = 0;
+	newpc.level = 1;
+	newpc.lives = 1;
+	newpc.nitems = 0;
+	for (i = 0; i < 8; i++)
+		newpc.equip[i] = 0xff;
+	pcmk_init_combat();
+	show_stats();
+}
+
+void create_char(char *name, int slot)
+{
+	int i, ans, fd, flags[20];
+
+	memset(&newpc, 0, 0x1b0);
+	strcpy(newpc.name, name);
+	clear_face();
+	show_sheet();
+	bonus = -1;
+	show_stats();
+	pick_race();
+	pick_sex();
+	bonus = rnd(6) + 5;
+	if (rnd(20) == 0)
+		bonus += 8;
+	if (rnd(20) == 0)
+		bonus += 8;
+	if (cheat == 1)
+		bonus = 21;
+	show_stats();
+	pick_class();
+	place_bonus();
+	init_char();
+	roll_karma();
+	init_react();
+	newpc.portrait = 0;
+	pcmk_pick_portrait();
+	start_items();
+	show_sheet();
+	if (newpc.points > 0)
+		pcmk_skills_screen(prompt_win);
+	for (i = 0; i < 4; i++)
+		while (newpc.picks[i] > 0)
+			pcmk_learn_spell(sheet, prompt_win, i);
+	win_fill(prompt_win, 0x20, 3, 0);
+	win_draw(prompt_win);
+	flags[0] = 1;
+	flags[1] = 1;
+	flags[2] = -1;
+	set_cursor(prompt_win, 6, 1);
+	print_message(0x44f, prompt_win, 0x12);
+	ans = pcmk_menu(prompt_win, 0x45a, flags, prompt_win->cx + 1, 1, 4, 1, 5, 0);
+	if (ans == 0) {
+		pcfile_io(&newpc, slot, 1);
+		pcfile.status[slot] = 1;
+		fd = file_open("PCFILE.DBS", 2);
+		file_write(fd, &pcfile, sizeof(pcfile));
+		file_close(fd);
+	}
+}
+
+int free_slot(void)
+{
+	int i;
+
+	for (i = 0; i < pcfile.count; i++)
+		if (pcfile.status[i] == 0)
+			return i;
+	return -1;
+}
+
+int name_free(char *name)
+{
+	struct pc rec;
+	int i;
+
+	for (i = 0; i < pcfile.count; i++)
+		if (pcfile.status[i] > 0) {
+			pcfile_io(&rec, i, 0);
+			if (strcmp(name, rec.name) == 0)
+				return -1;
+		}
+	return 0;
+}
+
+void show_error(int msg, int x, int y)
+{
+	set_cursor(prompt_win, x, y);
+	print_message(msg, prompt_win, 0x12);
+	play_sound(0);
+	delay(text_delay);
+}
+
+void pcmk_reset_screen(struct window *win, struct window *win2)
+{
+	win_fill(win, 0, 1, 0);
+	win_fill(win2, 0x20, 3, 0);
+	win_fill(menu_win, 0x20, 3, 0);
+	win_hide(win);
+	pcmk_sheet_frame(win);
+	win_show(win);
+	redraw_all();
+}
+
+void new_char(void)
+{
+	int slot, x, y;
+	char name[10];
+
+	pcmk_reset_screen(sheet, prompt_win);
+	if ((slot = free_slot()) == -1)
+		return;
+	set_cursor(prompt_win, 1, 1);
+	print_message(0x44c, prompt_win, 0x12);
+	x = prompt_win->cx;
+	y = prompt_win->cy;
+	clear_lines(prompt_win, x, y, x + 7, y);
+	set_cursor(prompt_win, x, y);
+	read_line(prompt_win, name, 7, 5, 0);
+	cheat = 0;
+	if (name[0] != 0) {
+		if (name_free(name) == -1)
+			show_error(0x44e, 6, 2);
+		else
+			create_char(name, slot);
+	}
+}
+
+void load_char(int slot)
+{
+	pcmk_reset_screen(sheet, prompt_win);
+	pcfile_io(&newpc, slot, 0);
+	bonus = -1;
+	pcmk_load_portrait(newpc.portrait);
+	draw_face(sheet, 1, 1);
+	show_ident();
+	show_sheet();
+	show_stats();
+}
+
+void wait_key(void)
+{
+	win_fill(prompt_win, 0x20, 3, 0);
+	win_draw(prompt_win);
+	set_cursor(prompt_win, 12, 1);
+	print_message(0x456, prompt_win, 0x12);
+	while (1) {
+		if (any_click())
+			return;
+		if (key_ready(1) == 1 && (unsigned char)read_key(1) == '\r')
+			return;
+	}
+}
+
+void delete_char(int slot)
+{
+	int flags[20], ans, fd;
+
+	load_char(slot);
+	flags[0] = 1;
+	flags[1] = 1;
+	flags[2] = -1;
+	set_cursor(prompt_win, 5, 1);
+	print_message(0x465, prompt_win, 0x12);
+	ans = pcmk_menu(prompt_win, 0x466, flags, prompt_win->cx + 1, 1, 4, 1, 5, 1);
+	if (ans == 0) {
+		pcfile.status[slot] = 0;
+		fd = file_open("PCFILE.DBS", 2);
+		file_write(fd, &pcfile, sizeof(pcfile));
+		file_close(fd);
+	}
+}
+
+void pcmk_rename_char(int slot)
+{
+	char name[10];
+	int x, y;
+
+	load_char(slot);
+	set_cursor(prompt_win, 1, 1);
+	print_message(0x468, prompt_win, 0x12);
+	x = prompt_win->cx;
+	y = prompt_win->cy;
+	clear_lines(prompt_win, x, y, x + 7, y);
+	set_cursor(prompt_win, x, y);
+	read_line(prompt_win, name, 7, 5, 0);
+	if (name[0] != 0) {
+		if (name_free(name) == -1)
+			show_error(0x44e, 6, 2);
+		else {
+			strcpy(newpc.name, name);
+			pcfile_io(&newpc, slot, 1);
+			clear_lines(sheet, 4, 1, 11, 1);
+			show_ident();
+			wait_key();
+		}
+	}
+}
+
+void change_face(int slot)
+{
+	int old;
+
+	load_char(slot);
+	old = newpc.portrait;
+	pcmk_pick_portrait();
+	if (newpc.portrait != old) {
+		pcfile_io(&newpc, slot, 1);
+		wait_key();
+	}
+}
+
+void view_char(int slot)
+{
+	load_char(slot);
+	wait_key();
+}
+
+void roster_lines(struct window *win, int pos, int active, int cnt)
+{
+	char buf[20];
+	int i;
+
+	pcmk_draw_bar(win, 0);
+	win_hide(win);
+	for (i = -3; i <= 3; i++) {
+		if (pos + i >= 0 && pos + i < cnt) {
+			set_cursor(win, 1, i + 3);
+			if (active == 1 && i == 0) {
+				win_puts(win, roster_name[pos + i], 5);
+				while (win->cx < 9)
+					win_putc(win, ' ', 1);
+				get_message(roster_sex[pos + i] + 0x8c, buf);
+				win_putc(win, (unsigned char)buf[0], 7);
+				win_putc(win, '-', 9);
+				get_message(roster_race[pos + i] + 0x64, buf);
+				buf[3] = 0;
+				win_puts(win, buf, 6);
+				win_putc(win, ' ', 1);
+				get_message(roster_class[pos + i] + 0x78, buf);
+				buf[3] = 0;
+				win_puts(win, buf, 3);
+			} else {
+				puts_font(win, roster_name[pos + i], 3);
+				while (win->cx < 9)
+					putc_font(win, ' ', 3);
+				get_message(roster_sex[pos + i] + 0x8c, buf);
+				putc_font(win, (unsigned char)buf[0], 3);
+				putc_font(win, '-', 3);
+				get_message(roster_race[pos + i] + 0x64, buf);
+				buf[3] = 0;
+				puts_font(win, buf, 3);
+				win->cx++;
+				get_message(roster_class[pos + i] + 0x78, buf);
+				buf[3] = 0;
+				puts_font(win, buf, 3);
+			}
+		}
+	}
+	win_show(win);
+	win_draw(win);
+}
+
+int pick_char(struct window *win, struct window *win2, int title)
+{
+	int i, n, pos, done, cnt;
+	char back[10];
+
+	n = 0;
+	for (i = 0; i < pcfile.count; i++)
+		if (pcfile.status[i] == 1) {
+			pcfile_io(&newpc, i, 0);
+			strcpy(roster_name[n], newpc.name);
+			roster_sex[n] = newpc.sex;
+			roster_race[n] = newpc.race;
+			roster_class[n] = newpc.klass;
+			roster_slot[n] = i;
+			n++;
+		}
+	if (n < 1)
+		return -1;
+	cnt = n;
+	win_fill(win, 0x20, 3, 0);
+	win_fill(win2, 0x20, 3, 0);
+	win_hide(win);
+	get_message(title, title_buf);
+	set_cursor(win, 20 - (text_len(title_buf) + 1) / 2, 1);
+	puts_font(win, title_buf, 3);
+	win_show(win);
+	pcmk_draw_bar(win2, 0);
+	redraw_all();
+	get_message(0x464, back);
+	pos = 0;
+	done = 0;
+	set_rect(0, win2->x + 1, win2->y + 3, win2->x + 0x13, win2->y + 3);
+	set_rect(1, win2->x, win2->y, win2->x, win2->y);
+	set_rect(2, win2->x, win2->y + 6, win2->x, win2->y + 6);
+	set_rect(3, win->x + 0x11, win->y + 3, text_len(back) + win->x + 0x10, win->y + 3);
+	set_rect(4, 0xff, 0, 0, 0);
+	do {
+		if (done == 1) {
+			set_cursor(win, 0x11, 3);
+			win_puts(win, back, -5);
+			roster_lines(win2, pos, 0, cnt);
+		} else {
+			set_cursor(win, 0x11, 3);
+			puts_font(win, back, 3);
+			roster_lines(win2, pos, 1, cnt);
+		}
+		i = pcmk_choose_key(menu_keys, click_rects);
+		if (by_mouse == 1)
+			switch (i) {
+			case 0:
+				i = 5;
+				break;
+			case 1:
+				i = 2;
+				break;
+			case 2:
+				i = 4;
+				break;
+			case 3:
+				done = 1;
+				i = 5;
+				break;
+			}
+		switch (i) {
+		case 1:
+			if (done != 1)
+				done = 1;
+			break;
+		case 2:
+			if (done == 1)
+				done = 0;
+			else if (pos > 0)
+				pos--;
+			break;
+		case 3:
+			if (done == 1)
+				done = 0;
+			break;
+		case 4:
+			if (done == 1)
+				done = 0;
+			else if (pos + 1 < cnt)
+				pos++;
+			break;
+		}
+	} while (i != 5);
+	if (done == 0)
+		return pos;
+	return -1;
+}
+
+void char_menu(void)
+{
+	int i, any, choice, sel, flags[15];
+
+	get_message(1000, menu_keys);
+	sheet = open_window(0, 0, 0x28, 0x14, 0x14, -1, 0, 0);
+	prompt_win = open_window(0, 0x14, 0x28, 5, 0x13, -1, 0, 0);
+	menu_win = open_window(0x15, 7, 0x13, 0xd, 0x15, -1, 0, 0);
+	do {
+		pcmk_reset_screen(sheet, prompt_win);
+		for (i = 0; i <= 5; i++)
+			flags[i] = 1;
+		flags[6] = -1;
+		if (free_slot() == -1)
+			flags[0] = 0;
+		any = 0;
+		for (i = 0; i < pcfile.count; i++)
+			if (pcfile.status[i] == 1)
+				any = 1;
+		flags[1] = any;
+		flags[2] = any;
+		flags[3] = any;
+		flags[4] = any;
+		choice = pcmk_menu(prompt_win, 0x46a, flags, 4, 1, 12, 2, 5, count_on(flags, 5));
+		switch (choice) {
+		case 0:
+			new_char();
+			break;
+		case 1:
+			if ((sel = pick_char(prompt_win, menu_win, 0x469)) != -1)
+				view_char(roster_slot[sel]);
+			break;
+		case 2:
+			if ((sel = pick_char(prompt_win, menu_win, 0x461)) != -1)
+				delete_char(roster_slot[sel]);
+			break;
+		case 3:
+			if ((sel = pick_char(prompt_win, menu_win, 0x462)) != -1)
+				pcmk_rename_char(roster_slot[sel]);
+			break;
+		case 4:
+			if ((sel = pick_char(prompt_win, menu_win, 0x463)) != -1)
+				change_face(roster_slot[sel]);
+			break;
+		}
+	} while (choice != 5);
+	close_window(menu_win, 0);
+	close_window(prompt_win, 0);
+	close_window(sheet, 0);
+}
