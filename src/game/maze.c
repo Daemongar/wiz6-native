@@ -523,6 +523,34 @@ void try_move(int rel)
 	}
 }
 
+/* New here: a click on a member's panel beside the view opens their review screen. The rectangles
+ * go behind those of the menu, from k on. */
+#define CAMP_MENU 0x7d5	/* its first message */
+#define PORTRAIT 100	/* maze_menu returns this + the member */
+
+static void portrait_rects(int k)
+{
+#ifndef ORIGINAL_BUGS
+	struct window *win;
+	int i, y;
+
+	for (i = 0; i < nparty; i++) {
+		win = i % 2 == 0 ? left_win : right_win;
+		y = win->y + i / 2 * 4;
+		set_rect(k + i, win->x, y, win->x + 6, y + 3);
+	}
+	set_rect(k + nparty, 0xff, 0, 0, 0);
+#endif
+}
+
+static void review(int n)
+{
+	cur_member = n;
+	age_effects(1);
+	game_state = 0x11;
+	next_state = 5;
+}
+
 int maze_menu(struct window *win, int first, int *avail, int x0, int y0, int colw, int rows, int hilite, int cancel)
 {
 	int i, n, sel;
@@ -567,6 +595,8 @@ int maze_menu(struct window *win, int first, int *avail, int x0, int y0, int col
 		    text_len(lbl2) + active_window->x + px - 1, active_window->y + py);
 		set_rect(n + 1, 0xff, 0, 0, 0);
 	}
+	if (first == CAMP_MENU)
+		portrait_rects(n);
 	sel = cancel == 1 ? -1 : 0;
 	do {
 		if (mouse_on == 0) {
@@ -580,6 +610,8 @@ int maze_menu(struct window *win, int first, int *avail, int x0, int y0, int col
 		}
 		i = maze_get_choice(list_keys, click_rects);
 		if (by_mouse == 1) {
+			if (first == CAMP_MENU && i >= n)
+				return PORTRAIT + i - n;
 			sel = i < n ? i : -1;
 			i = 5;
 		} else
@@ -916,7 +948,7 @@ void camp_menu(void)
 	if (nparty < 2)
 		avail[5] = 0;
 	avail[9] = -1;
-	i = maze_menu(win, 0x7d5, avail, 1, 1, 7, 3, 5, 0);
+	i = maze_menu(win, CAMP_MENU, avail, 1, 1, 7, 3, 5, 0);
 	close_window(win, 0);
 	switch (i) {
 	case 0:
@@ -924,11 +956,8 @@ void camp_menu(void)
 		age_effects(1);
 		break;
 	case 1:
-		if ((cur_member = maze_choose_member(0x7ea, 1)) != -1) {
-			age_effects(1);
-			game_state = 0x11;
-			next_state = 5;
-		}
+		if ((cur_member = maze_choose_member(0x7ea, 1)) != -1)
+			review(cur_member);
 		break;
 	case 2:
 		if ((cur_member = maze_choose_member(0x7ed, 1)) != -1 && can_act(cur_member)) {
@@ -964,6 +993,9 @@ void camp_menu(void)
 		disk_menu();
 		break;
 	case 8:
+		break;
+	default:
+		review(i - PORTRAIT);
 		break;
 	}
 	win_show(cmd_win);
@@ -1067,6 +1099,7 @@ void maze_loop(void)
 		set_rect(3, 0x1e, 0x16, 0x1f, 0x17);
 		set_rect(4, 0x15, 0x14, 0x1b, 0x17);
 		set_rect(5, 0xff, 0, 0, 0);
+		portrait_rects(5);
 		c = maze_get_choice(maze_keys, click_rects);
 		switch (c) {
 		case 0:
@@ -1108,6 +1141,10 @@ void maze_loop(void)
 			break;
 		case 4:
 			camp_menu();
+			break;
+		default:
+			if (by_mouse == 1)
+				review(c - 5);
 			break;
 		}
 	} while (game_state == 5);

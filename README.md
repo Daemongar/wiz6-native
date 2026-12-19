@@ -27,6 +27,7 @@ for another one). A game saved in DOS is found, too, until you save a new one.
 | Key | |
 |---|---|
 | Arrows, Enter, Esc, letters | as in the original |
+| Click on a portrait | that member's review screen, while exploring |
 | F11 or Alt+Enter | full screen |
 | F9, F10 | volume |
 
