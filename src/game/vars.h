@@ -126,7 +126,7 @@ extern int vk_right;
 extern int vk_sidel;
 extern int vk_sider;
 
-/* WBASE */
+/* the camp at the start: base.c */
 extern int anim_tick;
 extern int anim_y;
 extern int anim_x;
@@ -137,7 +137,7 @@ extern int roster_race[16];
 extern int roster_class[16];
 extern int roster_slot[16];
 
-/* WMAZE */
+/* maze.c, event.c */
 extern char maze_keys[10];
 extern char list_keys[10];
 extern int need_view;		/* show_maze is due */
@@ -154,7 +154,7 @@ extern int text_shown;
 extern int ev_next;		/* 1 = go on with the next event */
 extern int tumblers[6];
 
-/* WMELE */
+/* mele.c: combat */
 extern int say_approach;
 extern int npc_fight;
 extern int no_advance;
@@ -162,7 +162,7 @@ extern char name_buf[80];
 extern char text_buf[80];
 extern int sliding[10][5];
 
-/* WPOPS */
+/* pops.c: orders in combat */
 extern int flip_y;
 extern int flip_x;
 extern struct window *flip_win;
@@ -171,7 +171,7 @@ extern int flip_color[2];
 extern char flip_text[2][24];
 extern unsigned char targeted[5][9];
 
-/* WMEXE */
+/* exec1.c, exec2.c: a round of combat */
 extern int say_lines;
 extern char who_buf[80];
 extern char what_buf[80];
@@ -207,7 +207,7 @@ extern int nloot;
 extern int loot_weight[6];
 extern int loot_quest[6];		/* 1: can't be left behind */
 
-/* WPCMK */
+/* pcmk.c: making characters */
 extern struct window *sheet;
 extern struct pc newpc;
 extern char title_buf[80];
@@ -218,7 +218,7 @@ extern struct window *prompt_win;
 extern struct window *menu_win;
 extern int cheat;
 
-/* WPCVW */
+/* cvw1.c to cvw3.c: the character sheet */
 extern int label_next;		/* which of the two blinking labels is next, -1 = none */
 extern char msg_buf[80];
 extern char list_names[10][16];		/* first list of the member on show */
@@ -233,7 +233,7 @@ extern int label_color[2];
 extern char num_buf[80];
 extern int items_drawn;		/* 1: item_names is valid */
 
-/* WMNPC */
+/* npc.c, talk.c: people */
 extern int pose[10][5];		/* frame each figure is held in, 0 = any */
 extern int hide_part;		/* 1 changes which parts of pictures 28 and 36 show */
 extern int text_margin;

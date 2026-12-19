@@ -1,6 +1,6 @@
 #include "game.h"
 
-/* WMELE overlay: combat */
+/* Combat */
 int mele_main(void)
 {
 	say_approach = 0;

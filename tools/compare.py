@@ -11,6 +11,7 @@ see there for TEXT. It needs dosbox-x and your own copy of the game (GAME).
     --exe FILE     the native game (build/wiz6-replay)
     -n N           games of each style       -k N     keys in each game
     -j N           games at a time           --only TEXT   only games whose name starts like that
+    --alone        only look for crashes and messages, for a game without the bugs (wiz6-replay-fixed)
     --again        don't use the stored results of the original
 
 What the original did is stored in build/compare as checksums. Runs that differ stay in
@@ -137,6 +138,7 @@ def main():
     ap.add_argument("--show")
     ap.add_argument("--only", default="")
     ap.add_argument("--again", action="store_true")
+    ap.add_argument("--alone", action="store_true")
     ap.add_argument("-n", type=int)
     ap.add_argument("-k", type=int)
     ap.add_argument("-j", type=int, default=max(2, (os.cpu_count() or 4) * 2 // 3))
@@ -158,7 +160,7 @@ def main():
         try:
             if args.show:
                 replay.draw(b, args.show)
-            why = difference(original(events, kw, args.again), facts(b), b.text, events)
+            why = (f"result {b.rc}" if b.rc else None) if args.alone else difference(original(events, kw, args.again), facts(b), b.text, events)
             if b.text and "asks for a disk" not in b.text:
                 why = (why or "a message") + "\n    " + "\n    ".join(b.text.splitlines()[:12])
             if why:

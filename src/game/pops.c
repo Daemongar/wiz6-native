@@ -1,10 +1,8 @@
 #include "game.h"
 
-/* WPOPS: a combat round's commands. The party picks its actions, then the
+/* A combat round's commands. The party picks its actions, then the
    monsters and allies choose theirs (game_state 12 -> 13). */
-/* udata: 0x5010 */
 
-/* The choice being flashed: position, window, which of its two texts is next. */
 int pops_main(void)
 {
 	if (game_state == 12)

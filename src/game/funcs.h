@@ -42,6 +42,7 @@ void clear_click(void);
 int mouse_rect(struct rect *p);
 void set_rect(int i, char a, char b, char c, char d);
 int any_click(void);
+void input_by(int mouse);
 
 /* init.c */
 int init_main(void);

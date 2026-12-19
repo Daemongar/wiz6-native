@@ -1,6 +1,6 @@
 #include "game.h"
 
-/* WROOT: text windows */
+/* Text windows */
 struct window *open_window(int x, int y, int w, int h, int layer, int style, int flags, int refresh)
 {
 	struct window *win;

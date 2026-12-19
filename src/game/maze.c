@@ -1,6 +1,6 @@
 #include "game.h"
 
-/* WMAZE: walking the maze */
+/* Walking the maze */
 int maze_main(void)
 {
 	if (game_state == 0x17)

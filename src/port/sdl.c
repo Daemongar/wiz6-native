@@ -35,6 +35,7 @@ static char config_path[1100];
 
 static int keys[KEYS], nkeys;		/* an arrow: 0x100 + its code */
 static int half;			/* second byte of the last key taken */
+static int by_keys;			/* the player uses the keyboard, not the mouse */
 static int shown_x = -1, shown_y, shown_on;	/* the pointer, as it was drawn last */
 static Uint32 present_at;		/* when the picture was shown last */
 static double ahead;			/* ms the game has to wait, but hasn't yet */
@@ -300,16 +301,20 @@ static void pump(void)
 			break;
 		case SDL_MOUSEMOTION:
 			mouse_at(e.motion.x, e.motion.y);
+			by_keys = 0;
+			input_by(1);
 			break;
 		case SDL_MOUSEBUTTONDOWN:
 			mouse_at(e.button.x, e.button.y);
+			by_keys = 0;
+			input_by(1);
 			if (pointer_on && e.button.button == SDL_BUTTON_LEFT)
 				mouse_clicked(1);
 			else if (pointer_on && e.button.button == SDL_BUTTON_RIGHT)
 				mouse_clicked(2);
 			break;
 		}
-	SDL_ShowCursor(pointer_on && !SDL_GetRelativeMouseMode() ? SDL_DISABLE : SDL_ENABLE);
+	SDL_ShowCursor(pointer_on || by_keys ? SDL_DISABLE : SDL_ENABLE);
 }
 
 /* ---- what the game asks for */
@@ -347,6 +352,8 @@ static int take_key(void)
 	memmove(keys, keys + 1, nkeys * sizeof keys[0]);
 	clock_at = SDL_GetPerformanceCounter();
 	if (key >= 0x100) {
+		by_keys = 1;
+		input_by(0);
 		half = key - 0x100;
 		return 0;
 	}
@@ -375,12 +382,12 @@ static void wait_us(int us)
 	}
 }
 
-/* Copying a picture to the screen took time, and animations were made for that: about 55 us for
- * each character, on a computer of 1990. */
+/* Putting a picture together and on the screen took time, and the animations were made for that. With
+ * this they are about as fast as on a 386, and as in DOSBox with its usual settings. */
 static void drawn(int cells)
 {
 	refresh(1);
-	wait_us(cells * 55);
+	wait_us(cells * 200);
 }
 
 static void lock_audio(int on)
@@ -510,7 +517,9 @@ int main(int argc, char **argv)
 		else
 			usage();
 
+#ifdef SDL_HINT_WINDOWS_DPI_AWARENESS
 	SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
+#endif
 	if (SDL_Init(SDL_INIT_VIDEO) != 0) {
 		fprintf(stderr, "wiz6: %s\n", SDL_GetError());
 		return 1;

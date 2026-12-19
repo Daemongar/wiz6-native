@@ -2,7 +2,6 @@
 
 /* WTREA: after a won fight (game_state 15) and treasure in the maze (21):
    the chest and its trap, then sharing out gold, experience and items. */
-/* udata: 0x5018 */
 int trea_main(void)
 {
 	flip_now = -1;

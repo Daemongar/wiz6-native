@@ -28,5 +28,7 @@
 - A window of any size, full screen, volume.
 - Saved games are written next to the old one first, so a crash never costs the old one.
 - The game's folder is only read.
+- Mouse and keyboard can be mixed: an arrow key shows what is selected, and moving the mouse brings the
+  pointer back. In the original the selection isn't shown while the mouse is turned on.
 - Holding an arrow key doesn't run on after it is let go.
 - The speed is the same on every computer.

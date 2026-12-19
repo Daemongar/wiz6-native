@@ -1,6 +1,6 @@
 #include "game.h"
 
-/* WMEXE: carries out a combat round (game_state 13 -> 14): spells, items,
+/* Carries out a combat round (game_state 13 -> 14): spells, items,
    breath and the other actions, and the loop over the initiative count. */
 int exec_main(void)
 {
@@ -743,16 +743,9 @@ void cast_spell(struct member *m, int spell, int power)
 	g = m->tgroup;
 	i = m->tmember;
 	has_paused = 0;
-	/* patched: 0x941b-0x9452 by hand, it seems: the game leaves the level
-	   difference out if g is 0xff (no target). This is the likely original, which
-	   reads past the end of groups then; a game built to play has the fix in C. */
-#ifndef PLAY
-	bonus = spell_base(spell, power) + (m->level - groups[g]->m[i].level);
-#else
 	bonus = spell_base(spell, power);
-	if (g != 0xff)
+	if (g < 7)			/* 0xff: no target */
 		bonus += m->level - groups[g]->m[i].level;
-#endif
 	switch (spell) {
 	case 0:
 		start_fx(g, i, 2, 1);

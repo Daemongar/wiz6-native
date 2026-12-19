@@ -1,6 +1,6 @@
 #include "game.h"
 
-/* WPCMK: character creation and the roster */
+/* Character creation and the roster */
 int pcmk_main(void)
 {
 	char_menu();

@@ -1,6 +1,6 @@
 #include "game.h"
 
-/* WROOT: messages. MSG.DBS is read in 1 KB pages through a four-page cache;
+/* Messages. MSG.DBS is read in 1 KB pages through a four-page cache;
  * a block table locates each message's page and offset. */
 
 /* Binary search for the block containing number n. */

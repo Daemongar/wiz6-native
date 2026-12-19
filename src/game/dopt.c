@@ -1,7 +1,6 @@
 #include "game.h"
 
-/* WDOPT */
-/* udata: 0x5026 */
+/* What the party can do in the maze: search, look, open, rest, saving the game. */
 int dopt_main(void)
 {
 	result_msg = 0;

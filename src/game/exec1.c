@@ -1,8 +1,7 @@
 #include "game.h"
 
-/* WMEXE: carries out a combat round. This file: the physical attack and the
+/* Carries out a combat round. This file: the physical attack and the
    display routines it needs. */
-/* udata: 0x4ff8 */
 int fatigue(int mode, int cur, int max)
 {
 	int v;

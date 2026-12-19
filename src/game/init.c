@@ -1,6 +1,7 @@
 #include "game.h"
 
-/* WINIT overlay entry, CS:4572 */
+/* The start, the title pictures, and the end of the party. */
+
 int init_main(void)
 {
 	switch (game_state) {
@@ -20,7 +21,7 @@ int init_main(void)
 	return 0;
 }
 
-/* WINIT: file loading */
+/* File loading */
 void load_file(char *name, int font)
 {
 	int fd;
@@ -100,7 +101,7 @@ void load_sounds(int n)
 	}
 }
 
-/* WINIT: credits / title screens, CS:49ca- */
+/* Credits / title screens */
 void show_credits(void)
 {
 	struct window *win;

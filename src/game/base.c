@@ -1,6 +1,6 @@
 #include "game.h"
 
-/* WBASE overlay */
+/* The camp at the start: the menu, choosing the party, loading, the options. */
 int base_main(void)
 {
 	if (game_state == 7)

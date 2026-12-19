@@ -9,14 +9,14 @@
 
 /* The small header files that stay in memory. */
 
-struct masterhdr {		/* MASTER.HDR, 0x42 bytes, DS:3300: by record type, see db_io */
+struct masterhdr {		/* MASTER.HDR, 0x42 bytes: by record type, see db_io */
 	int16_t recsize[10];
 	int16_t count[10];		/* +14 */
 	char f28[16];
 	char packed[10];	/* +38: 1 = records are compressed */
 } PACKED;
 
-struct diskhdr {		/* DISK.HDR, 0x2bc bytes, DS:3044 */
+struct diskhdr {		/* DISK.HDR, 0x2bc bytes */
 	int16_t id;			/* number of the disk that is in */
 	int16_t f2;
 	int32_t base[10];		/* +04: file offset of each record type */
@@ -27,7 +27,7 @@ struct diskhdr {		/* DISK.HDR, 0x2bc bytes, DS:3044 */
 	unsigned char pics[64];	/* +27c */
 } PACKED;
 
-struct scenhdr {		/* SCENARIO.HDR and the start of a saved game, 0x19e bytes, DS:33f8 */
+struct scenhdr {		/* SCENARIO.HDR and the start of a saved game, 0x19e bytes */
 	char bits[16][10];	/* event flags of each map */
 	char killed[8];		/* +0a0: bit set of monsters that count, once killed */
 	char npc_bits[80][2];	/* +0a8: flags of each npc */
@@ -39,7 +39,7 @@ struct scenhdr {		/* SCENARIO.HDR and the start of a saved game, 0x19e bytes, DS
 	unsigned char mouse, adapter;	/* +19c */
 } PACKED;
 
-struct sound {			/* 12 bytes; SOUNDnn.SND table at DS:3344 */
+struct sound {			/* 12 bytes; SOUNDnn.SND */
 	int16_t data;		/* 0 */
 	int16_t f2;			/* 2 */
 	int32_t len;		/* 4: file length; 0 = alias of sound `data` */
@@ -200,9 +200,9 @@ struct timed { int16_t time, power; } PACKED;	/* minutes left */
 #define SCREEN 4			/* magic screen */
 #define LEVITATE 5			/* no damage from traps underfoot */
 
-/* Maze data: DS:4faa -> map (0x542 bytes), DS:4fa8 -> events (0x6cc). */
+/* Maze data: map (0x542 bytes), events (0x6cc). */
 
-struct maze {			/* DS:4faa -> */
+struct maze {
 	unsigned char mons[0x60];	/* monsters met: [group][4][3], the last index by rarity */
 	unsigned char north[0xc0];	/* +060 2 bits a square: 0 open, 1 doorway, 2 wall, 3 door */
 	unsigned char east[0xc0];	/* +120 the same for the east side */
@@ -219,7 +219,7 @@ struct maze {			/* DS:4faa -> */
 	unsigned char group_pct[12];	/* +536 ...and the percent chance of the first */
 } PACKED;
 
-struct mevents {		/* DS:4fa8 -> */
+struct mevents {
 	int16_t msg[0x90];		/* +000 message shown first */
 	int16_t delay[0x90];	/* +120 */
 	int16_t bits[0x90];		/* +240 packed parameters */
@@ -253,7 +253,7 @@ struct member {			/* one monster of a group, 0x2c bytes */
 	char away;		/* +2b: 1 hidden, -1 being found, 2 fled, 3 blinked out */
 };
 
-struct group {			/* 0x1a0 bytes, DS:43a8 */
+struct group {			/* 0x1a0 bytes */
 	struct member m[9];
 	unsigned char wards[6];	/* +18c: magic shields; they wear off */
 	unsigned char clouds[4];	/* +192: lingering clouds: power */
@@ -311,7 +311,7 @@ struct sprite {			/* draw list entry, 0x18 bytes */
 	unsigned char slot, flip, f17;
 };
 
-/* People met in the maze (WMNPC overlay). */
+/* People met in the maze. */
 
 struct npc {			/* database record (db_io 5), 0x8e bytes */
 	char name[16];
@@ -367,7 +367,7 @@ struct topic {
 
 struct rect { unsigned char x1, y1, x2, y2; };
 
-/* Character view (WPCVW overlay). */
+/* Character view. */
 
 
 struct enc {				/* effects of the load, see burden */
@@ -384,7 +384,7 @@ struct range {			/* MSG.HDR: what messages a block has */
 	unsigned char page;	/* 1 KB page of the message file */
 } PACKED;
 
-struct msghdr {			/* MSG.HDR, 0x13ee bytes, DS:0848 */
+struct msghdr {			/* MSG.HDR, 0x13ee bytes */
 	int16_t nblocks;		/* how many are in use */
 	struct range blocks[850];
 } PACKED;
@@ -403,7 +403,7 @@ struct savestate {		/* 0x42 bytes after the scenario records */
 	int16_t nparty;
 } PACKED;
 
-struct pchdr {			/* PCFILE.DBS header, 0x18 bytes, DS:4fd0 */
+struct pchdr {			/* PCFILE.DBS header, 0x18 bytes */
 	int16_t recsize;
 	int16_t count;		/* character slots */
 	int32_t base;		/* offset of the first */

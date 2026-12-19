@@ -1,7 +1,6 @@
 #include "game.h"
 
-/* WMAZE: maze events (CS:98d7-dbd0) */
-/* udata: 0x501a */
+/* Maze events */
 void store_maze(void)
 {
 	memmove(scen_hdr.bits[game_state_arg], event_bits[game_state_arg], 10);

@@ -1,5 +1,8 @@
 #include "game.h"
 
+/* What several parts of the game use: monsters on the screen, the party's panels, menus, items. */
+
+
 void load_music(int n)
 {
 	char name[20];

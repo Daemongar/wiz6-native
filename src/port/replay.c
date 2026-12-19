@@ -154,7 +154,7 @@ static void note(char what, const char *name)
 	unsigned char rec[16] = { 0 };
 
 	rec[0] = what;
-	strncpy((char *)rec + 1, name, 15);
+	memcpy(rec + 1, name, strnlen(name, 15));
 	put(log_fd, rec, 16);
 }
 

@@ -1,8 +1,7 @@
 #include "game.h"
 
-/* WMNPC: a meeting with a person in the maze. First pictures, windows, menus and the party's
+/* A meeting with a person in the maze. First pictures, windows, menus and the party's
    items, then the meeting itself: scripts, spells, trade and theft. */
-/* udata: 0x50da */
 void meet_pick_frames(int s, int col)
 {
 	int b;

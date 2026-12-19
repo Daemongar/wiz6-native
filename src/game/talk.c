@@ -1,6 +1,6 @@
 #include "game.h"
 
-/* WMNPC, third part: typed conversation. A sentence is put into basic words
+/* Third part: typed conversation. A sentence is put into basic words
    (expand), read word by word (parse_word), completed or questioned (clarify) and
    answered (respond). The vocabulary comes from messages 1b58-1c20. */
 void blank_out(char *s, int n)

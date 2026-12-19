@@ -1,6 +1,6 @@
 #include "game.h"
 
-/* WROOT: timing, random numbers, window decoration */
+/* Timing, random numbers, window decoration */
 void delay(int n)
 {
 	n *= 10;

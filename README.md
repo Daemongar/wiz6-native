@@ -60,8 +60,9 @@ same game. `wiz6-replay` is compiled with `ORIGINAL_BUGS`, which puts back those
 way every difference is one to look at.
 
     tools/compare.py quick          # 35 games, after the first time a few seconds
-    tools/compare.py all            # 1,695 games
+    tools/compare.py all            # 1,659 games, a minute
     cmake -S . -B build-asan -DSANITIZE=ON      # finds reads and writes outside of tables
+    tools/compare.py all --alone --exe build-asan/wiz6-replay-fixed     # the fixed game, only for crashes
 
 The files of the game are read as they are into structures, so this only works on little-endian computers
 (all common ones).

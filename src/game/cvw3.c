@@ -1,6 +1,6 @@
 #include "game.h"
 
-/* WPCVW, third part: the item list on the sheet, what an item does, putting equipment
+/* Third part: the item list on the sheet, what an item does, putting equipment
    on, the skill screen and gaining levels. */
 void cell_set(struct window *win, int x, int y, char c)
 {

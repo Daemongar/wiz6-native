@@ -1,6 +1,6 @@
 #include "game.h"
 
-/* WROOT: sound effects and centred text, CS:0aaa-0c82 */
+/* Sound effects and centred text */
 void play_sound(int n)
 {
 	int id, vol;
@@ -76,4 +76,17 @@ int any_click(void)
 		return mouse_click;
 	}
 	return 0;
+}
+
+/* The game doesn't show what is selected while the mouse is on. So turn it off with the first arrow
+ * key, and on again when the mouse moves, unless the options say that there is none. */
+void input_by(int mouse)
+{
+	if (scen_hdr.mouse != 1 || mouse == mouse_on)
+		return;
+	mouse_on = mouse;
+	if (mouse)
+		mouse_show();
+	else
+		mouse_hide();
 }

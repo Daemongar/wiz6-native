@@ -52,6 +52,7 @@ void wait_short(void);			/* 1 ms */
 void mouse_show(void);
 void mouse_hide(void);
 int mouse_poll(const struct rect *rects);
+void input_by(int mouse);		/* game/sound.c: the player uses the mouse, or the keys */
 
 /* main.c */
 void fatal(const char *text, ...);	/* show a message and end the program */

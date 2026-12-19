@@ -1,8 +1,7 @@
 #include "game.h"
 
-/* WPCVW, first part: the character sheet, the item lists and spell casting.
-   The overlay shows a party member and lets the player manage them. */
-/* udata: 0x552a */
+/* First part: the character sheet, the item lists and spell casting.
+   Shows a party member and lets the player manage them. */
 int cvw_main(void)
 {
 	label_next = -1;

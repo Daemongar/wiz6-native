@@ -130,7 +130,7 @@ int vk_right;
 int vk_sidel;
 int vk_sider;
 
-/* WBASE */
+/* the camp at the start: base.c */
 int anim_tick;
 int anim_y;
 int anim_x;
@@ -141,7 +141,7 @@ int roster_race[16];
 int roster_class[16];
 int roster_slot[16];
 
-/* WMAZE */
+/* maze.c, event.c */
 char maze_keys[10];
 char list_keys[10];
 int need_view;			/* show_maze is due */
@@ -158,7 +158,7 @@ int text_shown;
 int ev_next;			/* 1 = go on with the next event */
 int tumblers[6];
 
-/* WMELE */
+/* mele.c: combat */
 int say_approach;
 int npc_fight;
 int no_advance;
@@ -166,7 +166,7 @@ char name_buf[80];
 char text_buf[80];
 int sliding[10][5];
 
-/* WPOPS */
+/* pops.c: orders in combat */
 int flip_y;
 int flip_x;
 struct window *flip_win;
@@ -175,7 +175,7 @@ int flip_color[2];
 char flip_text[2][24];
 unsigned char targeted[5][9];
 
-/* WMEXE */
+/* exec1.c, exec2.c: a round of combat */
 int say_lines;
 char who_buf[80];
 char what_buf[80];
@@ -211,7 +211,7 @@ int nloot;
 int loot_weight[6];
 int loot_quest[6];		/* 1: can't be left behind */
 
-/* WPCMK */
+/* pcmk.c: making characters */
 struct window *sheet;
 struct pc newpc;
 char title_buf[80];
@@ -222,7 +222,7 @@ struct window *prompt_win;
 struct window *menu_win;
 int cheat;
 
-/* WPCVW */
+/* cvw1.c to cvw3.c: the character sheet */
 int label_next;			/* which of the two blinking labels is next, -1 = none */
 char msg_buf[80];
 char list_names[10][16];	/* first list of the member on show */
@@ -237,7 +237,7 @@ int label_color[2];
 char num_buf[80];
 int items_drawn;		/* 1: item_names is valid */
 
-/* WMNPC */
+/* npc.c, talk.c: people */
 int pose[10][5];		/* frame each figure is held in, 0 = any */
 int hide_part;			/* 1 changes which parts of pictures 28 and 36 show */
 int text_margin;

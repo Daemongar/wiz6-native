@@ -1,6 +1,6 @@
 #include "game.h"
 
-/* WPCVW, second part: menus for items and spells in use, trading, merging,
+/* Second part: menus for items and spells in use, trading, merging,
    changing class, and the main menu. */
 int cvw_get_choice(char *keys, struct rect *rects)
 {
