@@ -5,6 +5,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#ifdef _WIN32
+#include <direct.h>
+#else
+#include <sys/stat.h>
+#endif
 
 #include <SDL.h>
 
@@ -533,6 +538,12 @@ int main(int argc, char **argv)
 	i = strlen(user_dir);
 	if (i > 1 && (user_dir[i - 1] == '/' || user_dir[i - 1] == '\\'))
 		user_dir[i - 1] = 0;
+	if (user)
+#ifdef _WIN32
+		_mkdir(user_dir);
+#else
+		mkdir(user_dir, 0777);
+#endif
 	snprintf(config_path, sizeof config_path, "%s/" CONFIG, user_dir);
 	read_config();
 	if (want_full >= 0)
@@ -577,6 +588,8 @@ int main(int argc, char **argv)
 	if (sound && audio == 0)
 		fprintf(stderr, "wiz6: no sound: %s\n", SDL_GetError());
 	write_config();
+	if (!has_file(user_dir, CONFIG))
+		fatal("Nothing can be written to %s, so no game could be saved.", user_dir);
 
 	host = &sdl;
 	seeds[1] = (int)((unsigned)time(0) ^ SDL_GetPerformanceCounter()) & 0x3fff;
