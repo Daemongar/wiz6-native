@@ -876,7 +876,10 @@ int save_game(void)
 		if ((n = file_write(fd, &rec, 0x1b0)) <= 0)
 			goto failed;
 	}
-	file_close(fd);
+	if (file_close(fd) == -1) {	/* a full disk may only be noticed here */
+		maze_error_text(errmsg);
+		return -1;
+	}
 	return 0;
 
 failed:

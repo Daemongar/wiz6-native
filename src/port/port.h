@@ -13,7 +13,7 @@ int file_create(const char *name);
 int file_read(int fd, void *buf, int n);
 int file_write(int fd, const void *buf, int n);
 void file_seek(int fd, int pos, int from);	/* from: 0 start, 1 here, 2 end */
-void file_close(int fd);
+int file_close(int fd);			/* -1: not everything could be written */
 
 /* screen.c */
 int video_init(void);

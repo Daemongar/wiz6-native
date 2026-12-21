@@ -12,6 +12,7 @@ texts, sounds or levels of the game, and may not get any.
 There are builds for Linux and Windows (64-bit PCs) under
 [Releases](https://github.com/Daemongar/wiz6-native/releases). The one for Linux needs SDL 2, which many systems
 have already: `sudo apt install libsdl2-2.0-0` on Debian, Ubuntu and Mint.
+It also needs glibc 2.34 or newer (Ubuntu 22.04, Debian 12); on older systems, build it yourself.
 
 Start `wiz6`. It looks for the game in its own folder, in the current one, and where GOG and Steam put it.
 If it isn't found, do one of these:

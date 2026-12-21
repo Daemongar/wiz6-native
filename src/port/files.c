@@ -150,14 +150,14 @@ void file_seek(int fd, int pos, int from)
 }
 
 /* A file that was created takes the place of the old one only now, so a saved game is never lost
- * halfway. */
-void file_close(int fd)
+ * halfway. -1: not everything could be written; the old file is still there. */
+int file_close(int fd)
 {
 	char temp[PATH + 8];
 	int ok;
 
 	if (file(fd) == 0)
-		return;
+		return -1;
 	ok = !ferror(files[fd]);
 	if (fclose(files[fd]) != 0)
 		ok = 0;
@@ -165,9 +165,12 @@ void file_close(int fd)
 	if (made[fd][0]) {
 		snprintf(temp, sizeof temp, "%s.new", made[fd]);
 		if (ok) {
-			remove(made[fd]);
-			rename(temp, made[fd]);
+#ifdef _WIN32
+			remove(made[fd]);	/* elsewhere rename replaces it in one step */
+#endif
+			ok = rename(temp, made[fd]) == 0;
 		}
 		made[fd][0] = 0;
 	}
+	return ok ? 0 : -1;
 }

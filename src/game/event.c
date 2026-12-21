@@ -1012,7 +1012,7 @@ void riddle_ev(void)
 	get_message(msg, text);
 	while (msg_missing == 0) {
 		if (text[0] == '$') {
-			strcpy(text, text + 1);
+			memmove(text, text + 1, text_len(text));	/* with the 0 */
 			if (find_str(answer, text) != -1)
 				ok = 0;
 		} else if (strcmp(answer, text) == 0)

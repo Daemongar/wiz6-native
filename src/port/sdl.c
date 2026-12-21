@@ -427,6 +427,19 @@ void fatal(const char *text, ...)
 	done(1);
 }
 
+/* The game's folder as a full path, so that it is found again when started from another folder. */
+static void set_game_dir(const char *path)
+{
+#ifdef _WIN32
+	char *full = _fullpath(0, path, 0);
+#else
+	char *full = realpath(path, 0);
+#endif
+
+	snprintf(game_dir, 1024, "%s", full && strlen(full) < 1024 ? full : path);
+	free(full);
+}
+
 /* Is the game in this folder, or in one of those inside it that GOG and others use? */
 static int game_in(const char *dir)
 {
@@ -440,7 +453,7 @@ static int game_in(const char *dir)
 	for (i = 0; i < SDL_arraysize(inside); i++)
 		if (snprintf(path, sizeof path, "%s%s", dir, inside[i]) < (int)sizeof path
 		    && has_file(path, "SCENARIO.DBS") && has_file(path, "MSG.DBS")) {
-			strcpy(game_dir, path);
+			set_game_dir(path);
 			return 1;
 		}
 	return 0;
